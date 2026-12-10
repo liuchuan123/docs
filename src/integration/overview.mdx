@@ -1,10 +1,10 @@
 ---
-title: "接入概览"
-description: "商户 API 接入总览，包括接入流程、通信协议、安全机制说明"
+title: "商户 API 接入准备"
+description: "确认环境与商户身份，配置 RSA 签名、回调地址和 IP 白名单。"
 ---
 
 
-本文档面向需要对接 {{BRAND}} OpenAPI 的商户开发者，帮助你了解整体接入流程与技术要求。
+如果要在网站或应用中发起付款，先准备商户身份、密钥和通知接收地址。完成配置后，按业务选择[单次支付](/getting-started/quickstart)或[订阅收款](/api/subscription/overview)。
 
 <Tip>
   还没入驻？先去 [商户门户](https://merchant.{{DOMAIN_BASE}}) 注册账号，审核通过后才能调用 API。
@@ -14,7 +14,7 @@ description: "商户 API 接入总览，包括接入流程、通信协议、安�
 
 <Steps>
   <Step title="完成商户入驻">
-    在商户门户注册并完成资质审核，获取商户 ID 和生产环境权限。
+    在商户门户注册并完成资质审核，确认商户 ID 及实际开通的服务。
   </Step>
   <Step title="生成并上传 RSA 密钥">
     生成 2048 位 RSA 密钥对，将公钥上传至商户门户「开发设置」。
@@ -85,6 +85,10 @@ description: "商户 API 接入总览，包括接入流程、通信协议、安�
 所有 OpenAPI 接口统一使用生产环境前缀：`https://openapi.{{DOMAIN_BASE}}/api`
 
 <CardGroup cols={2}>
+  <Card title="订阅收款" icon="calendar" href="/api/subscription/overview">
+    创建协议、引导授权、跟踪账单和取消安排
+  </Card>
+
   <Card title="创建支付" icon="credit-card" href="/api/payment/create">
     POST /api/merchant/payment/create
   </Card>
@@ -107,7 +111,7 @@ description: "商户 API 接入总览，包括接入流程、通信协议、安�
 {
   "code": 200,
   "msg": "success",
-  "data": { ... }
+  "data": {}
 }
 ```
 

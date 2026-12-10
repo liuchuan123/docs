@@ -251,12 +251,8 @@ def verify_webhook(signature_header: str, raw_body: str, secret: str) -> bool:
 
 平台可能因网络重试等原因重复推送同一事件。务必依据 `event_id` 做幂等处理：
 
-```javascript
-// 伪代码
-if (processedEventIds.has(eventId)) {
-    return res.status(200).send('Already processed');
-}
-processEvent(event);
-processedEventIds.add(eventId);
-res.status(200).send('OK');
-```
+验签通过后，在同一个数据库事务中登记事件并更新本地订单：
+
+1. 以 `event_id` 为唯一键写入处理记录，由数据库约束识别重复事件。
+2. 首次处理时更新订单状态并提交事务；如果业务处理失败，一并回滚，保留后续重试机会。
+3. 处理已提交或确认该事件已处理后，返回 HTTP 2xx。如果还要异步发货，可在同一事务内登记待执行任务。

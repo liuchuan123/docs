@@ -8,7 +8,7 @@ description: "管理 RSA 公钥、IP 白名单、Webhook 配置等开发者相�
 
 <CardGroup cols={3}>
   <Card title="接口凭据" icon="key" href="#接口凭据">
-    上传 RSA 公钥、查看 apiKey 与商户 ID
+    维护商户 RSA 公钥，确认请求身份
   </Card>
   <Card title="安全设置" icon="shield-check" href="#安全设置">
     IP 白名单与登录安全
@@ -29,7 +29,7 @@ OpenAPI 使用 RSA 签名进行鉴权。鉴权凭据由你上传的 RSA 公钥�
     使用 OpenSSL 生成 2048 位 RSA 密钥对。
   </Step>
   <Step title="上传公钥">
-    在门户上传公钥文件内容。
+    打开 **开发者设置 → 密钥管理**，编辑商户公钥，粘贴去掉 PEM 首尾标记和换行后的单行公钥并保存。
   </Step>
   <Step title="保管私钥">
     私钥仅保存在你的服务器中，用于对请求签名，切勿泄露。
@@ -46,13 +46,9 @@ openssl rsa -in private_key.pem -pubout -out public_key.pem
 
 如需更换密钥，在门户重新上传新的 RSA 公钥即可。签名算法详见 [签名与鉴权](/integration/authentication)。
 
-### apiKey / secretKey 与商户 ID
+### 商户 ID 与 Webhook 密钥
 
-平台会展示你的 **apiKey** 与 **secretKey** 以及商户 ID（merchantId）。
-
-<Warning>
-  门户仅支持上传/更新 RSA 公钥。apiKey 与 secretKey 可查看但**不能在门户自助轮换或重置**。如确需重置，请联系平台处理。
-</Warning>
+请求 OpenAPI 时，在 `X-Merchant-Id` 中传当前商户 ID，使用与已登记公钥配对的私钥签名。接收 Webhook 时，使用对应回调配置的 Secret 验证 HMAC 签名。
 
 ## 安全设置
 
@@ -61,14 +57,14 @@ openssl rsa -in private_key.pem -pubout -out public_key.pem
 设置允许调用 OpenAPI 的服务器 IP 地址列表，留空表示不限制。
 
 - 多个 IP 用英文逗号分隔，例如：`192.0.2.1, 198.51.100.42`
-- 仅支持精确的 IPv4 地址，**不支持 CIDR 网段**
+- OpenAPI 按完整出口 IP 文本逐项匹配。请逐个添加实际出口地址；网段或起止范围不会展开匹配。
 
 详见 [IP 白名单](/integration/ip-whitelist)。
 
 ### 登录安全
 
 - 支持邮箱 + 密码登录
-- 支持多因素认证（MFA）：TOTP 动态码或登录邮箱验证码
+- 支持多因素认证（MFA）：TOTP 动态码、登录邮箱验证码或已绑定的通行密钥（Passkey）
 - 支持查看登录历史
 
 更多账户安全设置见 [账户管理](/portal/account)。
@@ -90,6 +86,8 @@ Webhook 用于接收支付状态变更等事件的实时通知。你可在此增
     勾选需要订阅的事件类型并保存。
   </Step>
 </Steps>
+
+经营订阅业务时，勾选需要的[订阅收款事件](/api/webhook/events#订阅收款事件)。用 `subscription.updated` 同步协议状态，用 `subscription.invoice.updated` 同步单期账单。可在门户的 **通知记录** 查看实际投递结果。
 
 ### 管理已有 Webhook
 

@@ -36,7 +36,7 @@ description: "接入过程中的高频问题、排查思路与最佳实践"
 
 <AccordionGroup>
   <Accordion title="创建支付返回商户订单号重复（1001005）">
-    同一 `merchant_order_no` 已存在，平台不会重复建单。若是超时重试，请先用 [支付查询](/api/payment/query) 确认是否已建单，不要用同一订单号直接重试。
+    同一 `merchant_order_no` 已存在，平台不会重复建单。已保存平台订单号时，用 `order_id` [查询支付订单](/api/payment/query)。若创建响应丢失，请先在商户门户按商户订单号查找原单，确认状态后再处理。
   </Accordion>
   <Accordion title="查询要用哪个 ID？">
     - 查支付：用**平台订单号 `order_id`**（创建支付返回值），不是商户订单号
@@ -47,7 +47,7 @@ description: "接入过程中的高频问题、排查思路与最佳实践"
     先用 `merchant_order_no` 对应记录、或对返回过的 `order_id` 调用 [支付查询](/api/payment/query) 判断订单是否已创建/已支付，再决定补单或引导用户重付。切勿用同一订单号盲目重试。
   </Accordion>
   <Accordion title="金额精度报错（1001063）">
-    金额小数位数需符合币种精度（多数币种 2 位，部分币种如 JPY 为 0 位）。如实传递金额，避免多余尾零。
+    USD 和 HKD 的交易金额最多保留两位小数。请检查提交的原始金额，例如 19.90 美元传 `19.90`。详见[支持币种](/appendix/currency)。
   </Accordion>
 </AccordionGroup>
 
@@ -72,13 +72,27 @@ description: "接入过程中的高频问题、排查思路与最佳实践"
     4. 兜底：用 `order_id` 调用 [支付查询](/api/payment/query) 核对状态
   </Accordion>
   <Accordion title="同一事件收到多次？">
-    平台至少投递一次，失败会按指数退避重试。请依据 `event_id` 做**幂等去重**。
+    平台至少投递一次，失败后按该 Webhook 配置的策略重试。请依据 `event_id` 做**幂等去重**。
   </Accordion>
   <Accordion title="Webhook 验签失败？">
     用**原始请求体字符串**（非重新序列化）+ 你的 Webhook Secret，按 `t={timestamp},v1={hmac}` 校验，签名串为 `timestamp + "." + rawBody`。详见 [Webhook 签名验签](/api/webhook/signature)。
   </Accordion>
   <Accordion title="重试策略是怎样的？">
     默认指数退避：首次失败后依次等待 1 → 3 → 9 → 27 → 81 分钟；最多投递 6 次（包含首次），单次超时 10 秒。可在门户按 Webhook 配置。
+  </Accordion>
+</AccordionGroup>
+
+## 订阅收款
+
+<AccordionGroup>
+  <Accordion title="消费者已授权，为什么没有首笔实收？">
+    打开协议查看首期条款、试用设置和开始时间，再到 **周期与扣款** 核对首期账单与原支付订单。零元账期可以结清。详见[门户订阅管理](/portal/subscriptions)。
+  </Accordion>
+  <Accordion title="创建订阅超时，还没有平台订阅号，如何确认结果？">
+    保留原商户订阅号，以 `merchant_subscription_id` [查询原订阅](/api/subscription/lookup)。如果使用统一创建支付入口，此值就是当时提交的 `merchant_order_no`。
+  </Accordion>
+  <Accordion title="客户同时要求退回本期款项并停止续费，如何操作？">
+    对本期原支付订单申请退款，并对订阅协议提交取消请求。分别跟踪退款结果、取消进度和生效时间。
   </Accordion>
 </AccordionGroup>
 

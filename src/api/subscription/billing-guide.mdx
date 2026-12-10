@@ -1,0 +1,43 @@
+---
+title: "配置计费条款与服务时间"
+description: "构造试用与优惠参数，区分已确认的扣款时间、预计时间与已付费期限。"
+---
+
+## 构造创建请求
+
+`offer_type` 决定试用与优惠参数的组合。产品定价示例见[首期价格、试用与续费](/concepts/subscription-billing)。
+
+| `offer_type` | 方案 | 对应参数 |
+| --- | --- | --- |
+| 0 | 常规价 | 使用 `amount` |
+| 1 | 免费试用 | `trial_days` |
+| 2 | 优惠周期 | `intro_amount`、`intro_periods` |
+| 3 | 试用后优惠 | `trial_days`、`intro_amount`、`intro_periods` |
+
+例如，通过独立创建接口提交最后一种方案时，以下是请求体中的 `terms` 对象。完整请求还需商户订阅号和客户信息。[创建待授权订阅](/api/subscription/create)
+
+```json
+{
+  "currency_code": "USD",
+  "amount": "19.90",
+  "cycle_unit": 10,
+  "cycle_count": 1,
+  "offer_type": 3,
+  "trial_days": 7,
+  "intro_amount": "9.90",
+  "intro_periods": 2
+}
+```
+
+`cycle_unit` 的 10、20、30、40 分别代表月、年、日、周。`cycle_count` 表示一个账期包含多少个这样的单位，例如每三个月一次用 `10` 和 `3`。
+
+## 读取服务与收款字段
+
+| 商户要决定的事 | 可以依据的记录 |
+| --- | --- |
+| 现在能否开始约定的服务？ | 查询 `lifecycle_status`。10 表示仍待授权；15 表示已授权、等待约定的起点；20 表示试用中；30 表示协议已生效。若约定未来生效，按已确认的服务起点安排开通。 |
+| 本期会员费是否已收？ | 找到本期账单，核对金额、币种及关联支付订单。零元账单可结清，也可能没有 `order_id`。若试用流程产生小额验证资金，从详情的 `verification` 单独核对其扣取与退回。 |
+| 可以向客户承诺哪个续费日期？ | `next_collection_at` 是已确认的下次扣款时间，`estimated_collection_at` 是预计时间。确认值为空时，在客户界面标为预计或待确认。 |
+| 已连续付费至何时？ | 查看 `paid_through`。存在未核实的账期空档时此字段可能为空，可逐期查账。 |
+
+约定最早服务与扣款起点用 `billing_start_at`，明确服务截止时刻用 `billing_end_at`。试用实际结束时间请读取 `trial_end`。提交 `start_time`、`billing_start_at` 或 `billing_end_at` 时使用 UTC，格式为 `yyyy-MM-dd HH:mm:ss`，例如 `2026-12-01 09:30:00`。[查询条款与状态](/api/subscription/query)

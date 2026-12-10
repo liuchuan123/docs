@@ -1,10 +1,14 @@
 ---
-title: "创建支付"
-description: "商户服务端调用此接口创建支付订单，获取收银台地址引导用户完成付款。"
+title: "创建支付或订阅"
+description: "创建单次支付并获取收银台地址，或创建订阅并获取消费者授权链接。"
 openapi: "POST /api/merchant/payment/create"
 ---
 
-创建支付订单是商户接入的第一步。商户服务端调用此接口生成订单，并获得收银台地址 `pay_url`，随后将用户引导至该地址完成支付。
+省略 `payment_scene` 或传 `10` 时创建单次支付，返回平台订单号和收银台地址。传 `20` 时创建待授权订阅，详见[订阅收款](/api/subscription/overview)。
+
+<Warning>
+  已接入单次支付的商户也需传入 `customer.email` 和 `customer.phone`。缺少任一字段会导致下单校验失败。
+</Warning>
 
 ## 接口信息
 
@@ -15,7 +19,7 @@ openapi: "POST /api/merchant/payment/create"
 | Content-Type | `application/json`                            |
 | 鉴权方式     | RSA 签名（详见 [签名与鉴权](/integration/authentication)） |
 
-## 请求参数
+## 单次支付请求参数
 
 ```json
 {
@@ -51,6 +55,8 @@ openapi: "POST /api/merchant/payment/create"
   "customer": {
     "first_name": "John",
     "last_name": "Doe",
+    "email": "john@example.com",
+    "phone": "+14155550123",
     "full_name": "John Doe",
     "address": {
       "line1": "1 Market Street",
@@ -68,13 +74,13 @@ openapi: "POST /api/merchant/payment/create"
 | 字段                | 类型       | 必填 | 说明                                                     |
 | ------------------- | ---------- | ---- | -------------------------------------------------------- |
 | `merchant_order_no` | String     | 是   | 商户订单号，商户系统内唯一，1–64 字符                    |
-| `amount`            | BigDecimal | 是   | 订单金额，> 0，小数精度按币种配置校验                    |
+| `amount`            | BigDecimal | 是   | 订单金额必须大于 0，整数部分最多 10 位，小数部分最多 8 位，且须符合币种精度                    |
 | `currency_code`     | String     | 是   | 订单币种，ISO 4217 三位代码，如 `USD`、`HKD`             |
 | `description`       | String     | 否   | 交易描述，展示在收银台，最多 256 字符                    |
 | `redirect_url`      | String     | 否   | 支付成功后用户回跳地址；**信用卡类支付必填**，最多 512 字符 |
 | `cancel_url`        | String     | 否   | 用户取消支付时的回跳地址，最多 512 字符                  |
 | `products`          | Array      | 是   | 商品列表，1–100 个                                       |
-| `shipping`          | Object     | 是   | 收货信息（见下）                                         |
+| `shipping`          | Object     | 否   | 无需配送时可省略。传入时须提供收货人姓名及完整地址                                         |
 | `customer`          | Object     | 是   | 客户信息（见下）                                         |
 
 <Note>
@@ -88,7 +94,7 @@ openapi: "POST /api/merchant/payment/create"
 | `product_id`  | String     | 是   | 商品 ID，最多 64 字符      |
 | `name`        | String     | 是   | 商品名称，最多 256 字符    |
 | `description` | String     | 否   | 商品描述，最多 128 字符    |
-| `price`       | BigDecimal | 是   | 商品单价，> 0              |
+| `price`       | BigDecimal | 是   | 商品单价必须大于 0，整数部分最多 10 位，小数部分最多 8 位，且须符合币种精度              |
 | `quantity`    | Integer    | 是   | 数量，1–999999             |
 | `category`    | String     | 否   | 商品分类，最多 64 字符     |
 | `sku`         | String     | 否   | 商品 SKU，最多 64 字符     |
@@ -105,6 +111,10 @@ openapi: "POST /api/merchant/payment/create"
 
 | 字段         | 类型   | 必填 | 说明                       |
 | ------------ | ------ | ---- | -------------------------- |
+| `email` | String | 是 | 付款人邮箱，最多 254 个字符。 |
+| `phone` | String | 是 | 带国家区号的 E.164 手机号，例如 `+14155550123`。 |
+| `country` | String | 否 | 两位大写国家或地区代码，例如 `US`。 |
+| `customer_reference` | String | 否 | 商户内关联订阅的客户标识，区分大小写，最多 64 个字符。 |
 | `first_name` | String | 否   | 名，最多 64 字符           |
 | `last_name`  | String | 否   | 姓，最多 64 字符           |
 | `full_name`  | String | 是   | 完整姓名，最多 128 字符    |
@@ -121,7 +131,7 @@ openapi: "POST /api/merchant/payment/create"
 | `country`     | String | 是   | ISO 3166-1 alpha-2 国家代码（大写两位），如 `US` |
 | `postal_code` | String | 是   | 邮编，最多 16 字符                           |
 
-## 响应参数
+## 单次支付响应参数
 
 ```json
 {
@@ -192,6 +202,8 @@ curl -X POST "https://openapi.{{DOMAIN_BASE}}/api/merchant/payment/create" \
       }
     },
     "customer": {
+      "email": "john@example.com",
+      "phone": "+14155550123",
       "full_name": "John Doe"
     }
   }'
@@ -200,12 +212,14 @@ curl -X POST "https://openapi.{{DOMAIN_BASE}}/api/merchant/payment/create" \
   </Tab>
 </Tabs>
 
-## 幂等与重复下单
+## 创建超时或重复提交
 
-- 同一 `merchant_order_no` 已存在时，接口返回 `1001005 order.already.exists`，**不会重复创建订单**。
-- 若下单请求超时未收到响应，请先用 [支付查询](/api/payment/query) 确认订单是否已创建，再决定是否重试；不要直接用同一订单号重试。
+| 本次请求创建了什么 | 如何查回 |
+| --- | --- |
+| 单次支付（省略 `payment_scene` 或传 `10`） | 已取得 `order_id` 时[查询支付订单](/api/payment/query)。响应丢失时，在[门户订单列表](/portal/orders)按原商户订单号查找。重复建单会返回 `1001005`。 |
+| 订阅（`payment_scene=20`） | 用原请求的 `merchant_order_no` 作为 `merchant_subscription_id` [查找订阅](/api/subscription/lookup)。查回后核对条款和授权状态；同一商户订阅号使用不同约定可能返回 `1019001006`。 |
 
-## 下一步
+## 单次支付创建成功后
 
 - 将用户重定向到 `pay_url` 完成支付
 - 配置 [Webhook](/api/webhook/overview) 接收支付结果通知

@@ -1,6 +1,6 @@
 ---
-title: "接入指引"
-description: "从入驻到完成第一笔支付的完整接入流程"
+title: "接入第一笔支付"
+description: "用测试商户创建订单、跳转收银台，并在服务端确认结果。"
 ---
 
 本章节帮助你快速了解从入驻 {{BRAND}} 到完成第一笔支付的完整流程。
@@ -62,6 +62,7 @@ description: "从入驻到完成第一笔支付的完整接入流程"
 OpenAPI 接口前缀：
 - 支付接口：`/api/merchant/payment`
 - 订单查询：`/api/merchant/order`
+- 订阅收款：`/api/merchant/subscription`，见[订阅收款接入指南](/api/subscription/overview)。
 
 ## 第一步：注册商户账号
 
@@ -116,6 +117,8 @@ curl -X POST "https://openapi.{{DOMAIN_BASE}}/api/merchant/payment/create" \
       }
     },
     "customer": {
+      "email": "john@example.com",
+      "phone": "+14155550123",
       "full_name": "John Doe"
     }
   }'

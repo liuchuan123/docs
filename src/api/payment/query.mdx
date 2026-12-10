@@ -1,5 +1,5 @@
 ---
-title: "支付查询"
+title: "查询支付订单"
 description: "根据平台订单号查询支付订单的当前状态与详细信息。"
 openapi: "GET /api/merchant/order/payment/query/{orderId}"
 ---
@@ -34,6 +34,7 @@ openapi: "GET /api/merchant/order/payment/query/{orderId}"
   "data": {
     "order_id": "26020100012345678",
     "merchant_order_no": "ORD-20260201-0001",
+    "business_source": 10,
     "payment_currency_code": "USD",
     "payment_amount": 100.00,
     "payment_status": 2,
@@ -50,12 +51,15 @@ openapi: "GET /api/merchant/order/payment/query/{orderId}"
 | -------------------------- | ---------- | -------------------------------------------- |
 | `order_id`                 | String     | 平台订单号，与创建接口返回的 `order_id`、查询入参 `orderId` 为同一个值 |
 | `merchant_order_no`        | String     | 商户订单号                                   |
+| `business_source` | Integer | 订单来源：10 普通支付，20 订阅。历史订单可为空。 |
+| `subscription_id` | String | 订阅来源订单关联的平台订阅号。 |
+| `business_reference` | String | 来源业务记录号，订阅账单订单关联平台账单号。 |
 | `payment_currency_code`    | String     | 支付币种                                     |
 | `payment_amount`           | BigDecimal | 支付金额                                     |
 | `payment_status`           | Integer    | 订单维度支付状态（见下方枚举）               |
 | `payment_success_time`     | String     | 支付成功时间，格式 `yyyy-MM-dd HH:mm:ss`（UTC）|
 | `settlement_currency_code` | String     | 结算币种（可能与支付币种不同）               |
-| `settlement_amount`        | BigDecimal | 结算金额（扣除平台手续费后）                 |
+| `settlement_amount`        | BigDecimal | 订单记录的结算金额，按结算币种精度展示                 |
 
 ### 支付状态枚举
 

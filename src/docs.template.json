@@ -39,7 +39,8 @@
             "group": "概览",
             "icon": "compass",
             "pages": [
-              "index"
+              "index",
+              "help/payer"
             ]
           },
           {
@@ -58,9 +59,18 @@
             "pages": [
               "portal/dashboard",
               "portal/orders",
+              "portal/payment-links",
               "portal/settlements",
               "portal/developer-settings",
               "portal/account"
+            ]
+          },
+          {
+            "group": "订阅收款",
+            "pages": [
+              "concepts/subscription-billing",
+              "portal/subscriptions",
+              "portal/subscription-after-sales"
             ]
           },
           {
@@ -98,13 +108,76 @@
             ]
           },
           {
-            "group": "支付 API",
+            "group": "支付与退款",
             "icon": "credit-card",
             "pages": [
-              "api/payment/create",
-              "api/payment/query",
-              "api/payment/refund",
-              "api/payment/query-refund"
+              {
+                "group": "支付订单",
+                "pages": [
+                  "api/payment/create",
+                  "api/payment/query"
+                ]
+              },
+              {
+                "group": "退款",
+                "pages": [
+                  "api/payment/refund",
+                  "api/payment/query-refund"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "订阅收款",
+            "pages": [
+              "api/subscription/overview",
+              "api/subscription/billing-guide",
+              "api/subscription/reconciliation-guide",
+              "api/subscription/change-guide",
+              {
+                "group": "创建与授权",
+                "pages": [
+                  "api/subscription/create",
+                  "api/subscription/update",
+                  "api/subscription/authorization-session",
+                  "api/subscription/result-session",
+                  "api/subscription/consumer-session"
+                ]
+              },
+              {
+                "group": "查询订阅",
+                "pages": [
+                  "api/subscription/lookup",
+                  "api/subscription/query",
+                  "api/subscription/management-get",
+                  "api/subscription/management-page"
+                ]
+              },
+              {
+                "group": "账单与投递记录",
+                "pages": [
+                  "api/subscription/management-invoices",
+                  "api/subscription/management-attempts",
+                  "api/subscription/management-notifications"
+                ]
+              },
+              {
+                "group": "条款变更",
+                "pages": [
+                  "api/subscription/rules-change",
+                  "api/subscription/rules-operation",
+                  "api/subscription/rules-query",
+                  "api/subscription/rules-history"
+                ]
+              },
+              {
+                "group": "取消订阅",
+                "pages": [
+                  "api/subscription/management-cancel",
+                  "api/subscription/management-operation",
+                  "api/subscription/management-cancellation"
+                ]
+              }
             ]
           },
           {

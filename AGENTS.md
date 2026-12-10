@@ -14,11 +14,13 @@
 
 - 本文档描述的是真实运行的支付平台。涉及接口路径、字段名、错误码、状态枚举、签名规则、Webhook 事件与 payload 时，**以后端源码为准**（`pmp-platform/payment-server`），不要臆造。
 - API 请求鉴权用 RSA（`X-Merchant-Id / X-Timestamp / X-Nonce / X-Signature`）；Webhook 用 HMAC-SHA256（`t=,v1=` 格式）。二者不同，勿混淆。
-- 时间格式：查询 API 为 `YYYY-MM-DD HH:mm:ss`，Webhook payload 为 ISO-8601 `YYYY-MM-DDTHH:mm:ss`。
+- 时间格式按字段核对后端序列化。订阅创建条款的时间使用 UTC `yyyy-MM-dd HH:mm:ss`。Webhook 信封使用 Unix 秒，支付、退款和争议事件的业务时间用空格分隔，订阅事件的业务时间用 `T` 分隔。
+
+面向商户只描述平台提供的能力、公开字段和商户可执行的操作。文案、示例、接口描述、图示与链接中不得出现底层支付服务商的名称、域名或内部协议。支付方式字段沿用平台公开契约；示例需要商户专属取值时，用明确的占位符并说明替换方式。
 
 ## 术语
 
-- 订单（order）/ 交易（transaction）/ 支付（payment）是不同层级，注意区分；平台订单号 = `order_id` = 查询入参 `orderId` = 响应 `platform_order_id`（同一值）。
+- 订单（order）/ 交易（transaction）/ 支付（payment）是不同层级，注意区分；平台订单号 = `order_id` = 查询入参 `orderId` = 支付查询响应 `order_id`（同一值）。
 - 结算（内部释放）≠ 提现（打款到银行）。
 
 ## 风格

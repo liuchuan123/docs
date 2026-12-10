@@ -3,7 +3,7 @@ title: "事件类型"
 description: "Webhook 事件类型完整列表与 Payload 结构"
 ---
 
-{{BRAND}} 通过 Webhook 推送订单、退款与争议事件。事件类型为 `.` 分隔的小写字符串。
+{{BRAND}} 通过 Webhook 推送订单、退款、争议与订阅收款事件。事件类型为 `.` 分隔的小写字符串。
 
 ## 支付事件
 
@@ -38,6 +38,25 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
   标记为「预留」的事件已在事件目录中定义，但当前版本尚未推送。请以「当前推送」列为准进行订阅与联调。结算（`settlement.*`）与账户（`account.*`）类事件同样属于预留，暂未推送。
 </Note>
 
+## 订阅收款事件
+
+在商户门户勾选所需事件。收到通知后先验签，再按 `subscription_id` 关联订阅。
+
+| 事件 | 触发时机 | 商户处理 |
+| --- | --- | --- |
+| `subscription.updated` | 订阅关系更新 | 分别保存生命周期 `lifecycle_status`、收款状态 `collection_status` 和条款版本 `terms_version`。 |
+| `subscription.invoice.updated` | 单期账单更新 | 用 `invoice_id` 关联账期，读取 `status`、`amount` 和 `currency`。关联支付订单生成后才有 `order_id`；零元账单可结清。 |
+| `subscription.action_required` | 扣款需要消费者验证 | 按订阅和账单编号查询详情，引导消费者处理。 |
+| `subscription.cancellation.confirmed` | 取消安排获确认 | 读取 `operation_id`、`effective_at` 和 `ended`，区分已安排取消与已终止。 |
+| `subscription.rules.updated` | 条款变更操作更新 | 按 `operation_id` 核对处理状态、版本和生效时间。 |
+| `subscription.trial_ending` | 免费试用即将结束 | 使用 `trial_end`、`next_amount` 与 `currency` 提醒消费者。 |
+
+例如，消费者需要验证时，通知中的 `data` 可包含以下内容：
+
+```json
+{"subscription_id":"sub_mock_1","invoice_id":"invoice_mock_1","order_id":"26020100012345678"}
+```
+
 ## Payload 通用结构
 
 所有事件的 HTTP Body 统一为如下信封结构，`data` 内容随事件类型变化：
@@ -59,7 +78,7 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
 | `data`       | Object | 事件负载，字段随事件类型变化（snake_case）|
 
 <Note>
-  信封的 `timestamp` 为 Unix 秒；`data` 内的时间字段（如 `success_time`、`refund_time`、`respond_by` 等）统一为 `YYYY-MM-DD HH:mm:ss` 格式，与[支付查询 API](/api/payment/query) 一致。**所有时间均为 UTC。**
+  信封的 `timestamp` 为 Unix 秒。支付、退款与争议事件的业务时间使用 UTC，例如 `2026-02-01 12:30:00`；订阅事件的 `period_start`、`effective_at`、`trial_end` 等字段使用 UTC，日期与时间之间带 `T`，例如 `2026-02-01T12:30:00`。
 </Note>
 
 ## 各事件 Payload
@@ -103,6 +122,8 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
 }
 ```
 
+订阅账单的退款成功或失败事件可带 `subscription_id` 和 `invoice_id`，用于把原订单退款关联到具体订阅及账期。
+
 ### 退款成功 `order.refund.succeeded`
 
 ```json
@@ -136,7 +157,6 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
     "merchant_refund_no": "REF-20260201-0002",
     "refund_amount": 50.00,
     "refund_currency": "USD",
-    "failure_reason": "channel_error",
     "failed_time": "2026-02-01 13:05:00"
   }
 }
@@ -209,7 +229,8 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
 | 订单状态同步 | `order.payment.succeeded`、`order.payment.failed`              |
 | 退款处理     | `order.refund.succeeded`、`order.refund.failed`                |
 | 争议处理     | `order.dispute.created`、`order.dispute.won`、`order.dispute.lost`、`order.dispute.closed` |
-| 全面监控     | `order.*`                                                     |
+| 订阅收款     | `subscription.*` |
+| 订单事件监控     | `order.*`                                                     |
 
 ## 相关页面
 

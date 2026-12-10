@@ -15,6 +15,14 @@ const OUT_ROOT = join(ROOT, "build");
 // 需要做文本替换的文件类型；其余（图片等）原样复制。
 const TEXT_EXT = new Set([".mdx", ".md", ".mdc", ".yaml", ".yml", ".json"]);
 
+// 拦截已知底层服务商的名称，包括出现在域名、链接或字段中的名称。
+const providerName = /stripe|antom|evonet|lianlian|连连支付|連連支付|razorpay|skypay|tazapay|wetech/i;
+
+function assertMerchantContent(text, file) {
+  const match = text.match(providerName);
+  if (match) throw new Error(`商户文档包含底层服务商标识：${file}（${match[0]}）`);
+}
+
 function walk(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
@@ -48,6 +56,7 @@ function buildBrand(brandFile) {
     mkdirSync(dirname(dest), { recursive: true });
     if (TEXT_EXT.has(extname(file))) {
       const replaced = applyTokens(readFileSync(file, "utf8"), tokens);
+      assertMerchantContent(replaced, outRel);
       const rest = replaced.match(/\{\{\w+\}\}/g);
       if (rest) leftovers.push(`${outRel}: ${[...new Set(rest)].join(", ")}`);
       writeFileSync(dest, replaced);

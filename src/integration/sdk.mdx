@@ -343,7 +343,7 @@ async function createPayment() {
     cancel_url: 'https://merchant.com/cancel',
     products: [{ product_id: 'P1', name: 'Item', price: 100.00, quantity: 1, url: 'https://merchant.com/p/P1' }],
     shipping: { name: 'Jane Smith', address: { line1: '1 Market St', city: 'SF', state: 'CA', country: 'US', postal_code: '94105' } },
-    customer: { full_name: 'John Doe' },
+    customer: { full_name: 'John Doe', email: 'john@example.com', phone: '+14155550123' },
   });
 
   const timestamp = Date.now();               // 毫秒

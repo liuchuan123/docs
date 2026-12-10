@@ -1,5 +1,5 @@
 ---
-title: "发起退款"
+title: "申请退款"
 description: "对已支付订单发起全额或部分退款，支持多次部分退款。"
 openapi: "POST /api/merchant/payment/refund"
 ---
@@ -35,15 +35,14 @@ openapi: "POST /api/merchant/payment/refund"
 | `merchant_refund_no` | String     | 是   | 商户退款单号，商户系统内唯一，1–64 字符                  |
 | `order_id`           | String     | 是   | 原支付订单号（创建支付返回的 `order_id`）                |
 | `currency_code`      | String     | 是   | 退款币种，需与原订单币种一致                             |
-| `amount`             | BigDecimal | 是   | 退款金额，累计退款不可超过原支付金额                     |
+| `amount`             | BigDecimal | 是   | 退款金额必须大于 0，整数部分最多 10 位，小数部分最多 8 位，且须符合币种精度。累计退款不得超过原支付金额                     |
 | `reason`             | String     | 否   | 退款原因，最多 512 字符                                  |
 | `remark`             | String     | 否   | 退款备注，最多 512 字符                                  |
-| `refund_mode`        | String     | 否   | 退款模式：`REVERSE` 原路退款 / `PAYOUT` 代付退款。为空时按渠道默认（通常原路） |
-| `payee`              | Object     | 条件 | 代付退款收款人信息，仅 `refund_mode=PAYOUT` 时必填，见下 |
+| `payee`              | Object     | 条件 | 代付退款收款人信息，平台要求代付退款时必填，见下 |
 
 ### 代付退款收款人 `payee`
 
-部分渠道无原路退款能力，退款需向指定收款人打款（代付退款）。此时须提供收款人信息（渠道无关抽象，平台自动翻译为渠道所需字段）：
+当原订单需要通过代付方式退款时，平台会要求提供收款人资料。请按收款账户类型填写以下字段。
 
 | 字段           | 类型   | 必填 | 说明                                        |
 | -------------- | ------ | ---- | ------------------------------------------- |
@@ -51,13 +50,13 @@ openapi: "POST /api/merchant/payment/refund"
 | `first_name`   | String | 是   | 收款人名                                    |
 | `middle_name`  | String | 否   | 收款人中间名                                |
 | `phone`        | String | 是   | 收款人手机号                                |
-| `account_type` | String | 是   | 账户类型：`EWALLET` 电子钱包 / `BANK` 银行  |
-| `wallet_brand` | String | 条件 | 电子钱包品牌（如 `GCASH`/`MAYA`），`account_type=EWALLET` 时必填 |
-| `bank_code`    | String | 条件 | 银行代码，`account_type=BANK` 时必填        |
+| `account_type` | Integer | 是   | 账户类型：`1` 电子钱包 / `2` 银行  |
+| `wallet_brand` | String | 条件 | 该笔退款支持的电子钱包代码，`account_type=1` 时必填 |
+| `bank_code`    | String | 条件 | 银行代码，`account_type=2` 时必填        |
 | `account_no`   | String | 是   | 收款账号：电子钱包号或银行账号              |
 
 <Info>
-  订单可用的退款模式取决于其支付所走的渠道。可先通过退款能力查询判断是否需要 `payee`；若所选模式与渠道能力不符将返回 `1001072`。
+  平台按原交易选择可用退款方式。如果返回 `1001073`，请核对该笔请求并补齐代付收款人资料。
 </Info>
 
 <Warning>
@@ -66,19 +65,20 @@ openapi: "POST /api/merchant/payment/refund"
 
 ### 代付退款请求示例
 
+以下示例假设原订单以 HKD 支付，且该笔退款支持电子钱包。请将 `<WALLET_CODE>` 替换为该笔退款支持的钱包代码。
+
 ```json
 {
   "merchant_refund_no": "REF-20260201-0002",
   "order_id": "26020100012345678",
-  "currency_code": "PHP",
+  "currency_code": "HKD",
   "amount": 100.00,
-  "refund_mode": "PAYOUT",
   "payee": {
     "last_name": "Doe",
     "first_name": "John",
     "phone": "09123456789",
-    "account_type": "EWALLET",
-    "wallet_brand": "GCASH",
+    "account_type": 1,
+    "wallet_brand": "<WALLET_CODE>",
     "account_no": "09123456789"
   }
 }
@@ -93,9 +93,7 @@ openapi: "POST /api/merchant/payment/refund"
   "data": {
     "refund_id": "26020100098765432",
     "order_id": "26020100012345678",
-    "status": 1,
-    "error_msg": null,
-    "error_code": null
+    "status": 1
   }
 }
 ```
@@ -105,8 +103,6 @@ openapi: "POST /api/merchant/payment/refund"
 | `refund_id`  | String  | 平台退款交易号，**后续查询退款使用此号**       |
 | `order_id`   | String  | 关联的订单号                                   |
 | `status`     | Integer | 退款交易状态（见下方枚举）                     |
-| `error_msg`  | String  | 失败原因，仅失败时有值                         |
-| `error_code` | String  | 错误码，仅失败时有值                           |
 
 ### 退款交易状态
 

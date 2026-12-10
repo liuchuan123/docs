@@ -1,67 +1,33 @@
 ---
-title: 概览
-description: {{BRAND}} 开放平台使用与接入指南
+title: "收款指南"
+description: "选择收款方式，办理订单与退款，或将支付接入你的网站和应用。"
 ---
 
-{{BRAND}} 是一站式收款平台，帮助商户接受、管理并结算多币种支付。你只需接入一次，即可获得完整的收银、对账、结算与风控能力——底层支付处理由平台统一完成，对你透明。
+## 选择收款方式
 
-## 核心能力
+| 你的业务场景 | 客户会经历什么 | 从哪里开始 |
+| --- | --- | --- |
+| 偶尔收一笔款，想直接发链接给客户 | 打开商户发来的支付链接，填写付款信息并完成本次支付 | [在门户创建支付链接](/portal/payment-links) |
+| 客户在你的网站或应用中下单 | 从订单跳转至托管收银台，选择可用方式付款 | [接入第一笔支付](/getting-started/quickstart) |
+| 会员按月或其他周期续费 | 先确认价格、周期与试用约定，授权后依约收款 | [设计订阅方案](/concepts/subscription-billing) · [接入订阅收款](/api/subscription/overview) |
+
+新商户可先[注册并申请入驻](/onboarding/registration)。可用币种、支付方式及订阅方案取决于商户已开通的服务。
+
+## 商户日常办理
 
 <CardGroup cols={2}>
-  <Card title="托管收银台" icon="cart-shopping">
-    平台托管的收银页面，商户跳转即可收款，无需处理卡信息与合规
+  <Card title="查订单与办退款" icon="receipt" href="/portal/orders">
+    核对付款状态，找到原支付订单，申请全额或部分退款。
   </Card>
-  <Card title="OpenAPI" icon="server">
-    创建支付、退款、查询等服务端接口，RSA 签名鉴权
+  <Card title="查结算与申请提现" icon="bank" href="/portal/settlements">
+    查看结算单和资金释放明细，再从可用余额申请提现。
   </Card>
-  <Card title="Webhook 通知" icon="webhook">
-    支付、退款、争议等事件实时推送到你的服务端
+  <Card title="办理订阅售后" icon="calendar" href="/portal/subscription-after-sales">
+    排查本期扣款、变更下期价格，或确认何时停止续费。
   </Card>
-  <Card title="结算与对账" icon="scale-balanced">
-    多币种账户、结算单与提现，配套对账能力
+  <Card title="配置收款接口" icon="code" href="/integration/overview">
+    准备商户公钥和回调地址，在测试环境核对支付结果。
   </Card>
 </CardGroup>
 
-## 文档怎么读
-
-本套文档分为两部分，按你的角色选择：
-
-<CardGroup cols={2}>
-  <Card title="帮助文档" icon="book-open" href="/onboarding/overview">
-    **面向商户业务 / 运营。** 介绍入驻、商户门户使用，以及支付、结算等业务概念。不涉及代码。
-  </Card>
-  <Card title="商户接入" icon="code" href="/getting-started/quickstart">
-    **面向开发者。** 从零跑通第一笔支付：签名鉴权、支付 API、收银台跳转、Webhook 接收。
-  </Card>
-</CardGroup>
-
-| 你想…                         | 去这里                                        |
-| ----------------------------- | --------------------------------------------- |
-| 了解产品、注册入驻            | [入驻指南](/onboarding/overview)              |
-| 在门户查订单、退款、结算      | [商户门户](/portal/dashboard)                 |
-| 理解支付流程与结算规则        | [核心概念](/concepts/payment-flow)            |
-| 用 API 对接，跑通第一笔支付   | [快速开始](/getting-started/quickstart)       |
-| 查接口参数与错误码            | [支付 API](/api/payment/create)               |
-
-## 一笔支付是怎么走的
-
-```mermaid
-sequenceDiagram
-    participant M as 商户服务端
-    participant P as {{BRAND}}
-    participant U as 用户
-
-    M->>P: 1. 创建支付
-    P-->>M: 返回 order_id + pay_url
-    M->>U: 2. 跳转收银台
-    U->>P: 3. 完成支付
-    P->>M: 4. Webhook 通知结果
-    M->>P: 5. 查询核对（可选）
-```
-
-1. 商户服务端 **创建支付**，拿到 `order_id` 与 `pay_url`
-2. 把用户 **跳转到 `pay_url`** 完成付款
-3. 平台通过 **Webhook** 通知支付结果（权威来源）
-4. 需要时用 `order_id` **主动查询** 对账；如需退款按 `order_id` 发起
-
-准备好开始了吗？业务/运营从 [入驻指南](/onboarding/overview) 开始，开发者前往 [接入指引](/getting-started/quickstart)。
+**你是付款人？** 如果你收到商户发来的链接，想确认是否会自动续费、付款是否成功，或如何联系商户办理取消与退款，请看[付款与续费常见问题](/help/payer)。

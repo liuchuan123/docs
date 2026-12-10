@@ -66,13 +66,13 @@ NONCE
 例如，实际请求是：
 
 ```http
-POST /api/merchant/payment/create?version=2&channel=card
+GET /api/merchant/subscription/management/page?page_size=20&page_no=1
 ```
 
 第三行是：
 
 ```text
-channel=card&version=2
+page_no=1&page_size=20
 ```
 
 <Warning>
@@ -254,6 +254,8 @@ curl -X POST "https://openapi.{{DOMAIN_BASE}}/api/merchant/payment/create" \
       }
     },
     "customer": {
+      "email": "john@example.com",
+      "phone": "+14155550123",
       "full_name": "John Doe"
     }
   }'
