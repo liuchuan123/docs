@@ -1,0 +1,94 @@
+---
+title: "订阅收款接入指南"
+description: "创建待授权订阅，跟踪每期账单，处理条款变更和取消。"
+---
+
+运营人员可以直接在[商户门户办理订阅](/portal/subscriptions)。以下流程适用于从商户服务端发起请求。
+
+| 开发任务 | 接入说明 |
+| --- | --- |
+| 构造条款并读取服务时间 | [填写周期与优惠参数，区分已确认与预计时间](/api/subscription/billing-guide) |
+| 同步账单和支付结果 | [关联协议、账单与订单，处理重复事件](/api/subscription/reconciliation-guide) |
+| 实现改约与取消 | [提交请求号与版本，查询操作结果](/api/subscription/change-guide) |
+
+## 创建并授权
+
+通过[创建待授权订阅](/api/subscription/create)提交商户订阅号、付款人信息和每期收款约定。下例按月收取 19.90 USD，无试用或优惠。使用与普通支付相同的 [RSA 签名](/integration/authentication)。
+
+```json
+{
+  "merchant_subscription_id": "MEMBER-202612-001",
+  "customer": {
+    "full_name": "John Doe",
+    "email": "john@example.com",
+    "phone": "+14155550123",
+    "customer_reference": "member-42"
+  },
+  "terms": {
+    "currency_code": "USD",
+    "amount": "19.90",
+    "cycle_unit": 10,
+    "cycle_count": 1,
+    "offer_type": 0
+  }
+}
+```
+
+保存响应中的 `subscription_id` 和 `terms_version`。将 `checkout_url` 提供给消费者完成授权，并留意链接有效期 `expires_at`。如果创建超时，用原 `merchant_subscription_id` [查回原订阅](/api/subscription/lookup)。使用商户订阅号和平台订阅号查询时，每次只传其中一个。
+
+### 通过原创建支付接口接入
+
+**订阅需要配送时，按创建入口选择字段。**
+
+| 收货资料来源 | 专用订阅接口 | 统一支付入口（`payment_scene=20`） |
+| --- | --- | --- |
+| 无需配送 | 两项均省略 | 两项均省略 |
+| 商户已有收货资料 | 传顶层 `shipping` | 传顶层 `shipping` |
+| 消费者在签约时填写 | 传顶层 `collect_shipping: true` | 传 `subscription.collect_shipping: true` |
+
+选择消费者填写时，请省略 `shipping`。同时提交收货资料并要求消费者填写会导致请求被拒绝。
+
+已接入支付 API 的商户也可以通过[创建支付或订阅](/api/payment/create)提交以下请求。每笔订阅只需选择一个创建入口。此入口将 `merchant_order_no` 用作商户订阅号，金额与币种放在顶层，周期与优惠放在 `subscription` 内。
+
+```json
+{
+  "payment_scene": 20,
+  "merchant_order_no": "MEMBER-202612-001",
+  "amount": 19.90,
+  "currency_code": "USD",
+  "customer": {
+    "full_name": "John Doe",
+    "email": "john@example.com",
+    "phone": "+14155550123"
+  },
+  "subscription": {"cycle_unit": 10, "cycle_count": 1, "offer_type": 0}
+}
+```
+
+此入口在 `data.pay_url` 返回可用的授权链接。创建成功后用 `subscription_id` 查询订阅；后续账单产生实际支付订单时，才能用该笔 `order_id` 查询支付或申请退款。
+
+## 授权后如何确认收款
+
+用平台订阅号[查询订阅条款与状态](/api/subscription/query)，确认授权结果和当前条款。收到 `subscription.invoice.updated` 后，用 `invoice_id` 关联本地账期，通过[周期账单](/api/subscription/management-invoices)核对状态、金额和币种。需要排查某期扣款时，再查看该账单的[扣款尝试](/api/subscription/management-attempts)。事件字段见[订阅收款事件](/api/webhook/events#订阅收款事件)。
+
+## 如何读取状态码
+
+请先确定字段所属对象。举例来说，数值 `20` 在协议上是试用中，在账单上是已结清，作为操作结果时是处理中。
+
+| 对象与字段 | 编码与含义 |
+| --- | --- |
+| 协议生命周期 `lifecycle_status` | 10 待授权，15 已授权待开始，20 试用中，30 已生效，40 已终止，50 未授权过期 |
+| 收款状态 `collection_status` | 0 待确认，10 正常收款，20 欠费，30 待消费者验证，40 收款暂停，50 收款结束 |
+| 周期账单 `status` | 10 待结清，20 已结清，30 已作废，40 不可收回 |
+| 取消操作 `status` | 10 已请求，20 处理中，30 成功，40 失败，50 结果未知 |
+
+按期末停止的取消模式为 `10`，立即终止为 `20`。核对取消安排的生效时间后，再更新消费者的服务期限。操作结果未知时，用原操作号查询。
+
+## 管理已有订阅
+
+| 你要办理的事项 | 使用的接口 |
+| --- | --- |
+| 授权链接过期，或消费者要求调整待签约条款 | [重新签发授权链接](/api/subscription/authorization-session)，或[修改待签约订阅](/api/subscription/update)后把新链接交给消费者。 |
+| 向消费者展示结果或提供自助管理入口 | 按用途签发[结果查询链接](/api/subscription/result-session)或[消费者管理链接](/api/subscription/consumer-session)。 |
+| 调整下一期条款 | [提交变更](/api/subscription/rules-change)后保存操作号，用它[查询进度](/api/subscription/rules-operation)。需要主动核对并更新处理结果时，调用[核对接口](/api/subscription/rules-query)。 |
+| 停止续订 | 用商户请求号幂等[提交取消请求](/api/subscription/management-cancel)，再[查询取消安排](/api/subscription/management-cancellation)确认生效时间。 |

@@ -1,0 +1,7 @@
+---
+title: "创建待授权订阅"
+description: "创建待消费者授权的协议，保存平台订阅号，并将授权链接交给消费者。"
+openapi: "POST /api/merchant/subscription/create"
+---
+
+无需配送时可省略配送字段。已有收货资料时，传顶层 `shipping`；需要消费者在签约时填写时，只传顶层 `collect_shipping: true`。

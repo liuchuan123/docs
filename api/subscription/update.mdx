@@ -1,0 +1,7 @@
+---
+title: "修改待签约订阅"
+description: "提交当前条款版本和完整的新约定；修改成功后，将新授权链接提供给消费者。"
+openapi: "POST /api/merchant/subscription/update/{subscription_id}/{version}"
+---
+
+如需保留原配送约定，请同时省略顶层 `shipping` 和 `collect_shipping`。如需改为消费者在签约时填写，只传 `collect_shipping: true`；如需改用商户提供的地址，传完整的 `shipping`。
