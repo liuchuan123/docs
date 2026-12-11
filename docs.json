@@ -1,0 +1,217 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "aspen",
+  "name": "Banana Paid",
+  "logo": {
+    "dark": "/logo/logo-dark.png",
+    "light": "/logo/logo-light.png"
+  },
+  "favicon": "/logo/icon.png",
+  "modeToggle": true,
+  "api": {
+    "openapi": "openapi.yaml",
+    "playground": {
+      "display": "interactive"
+    },
+    "mdx": {
+      "server": "https://openapi.bananapaid.com"
+    }
+  },
+  "colors": {
+    "primary": "#0052FF",
+    "light": "#4D8BFF",
+    "dark": "#0A0D14"
+  },
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "进入商户门户",
+      "href": "https://merchant.bananapaid.com"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "帮助文档",
+        "icon": "book-open",
+        "groups": [
+          {
+            "group": "概览",
+            "icon": "compass",
+            "pages": [
+              "index",
+              "help/payer"
+            ]
+          },
+          {
+            "group": "入驻指南",
+            "icon": "clipboard-check",
+            "pages": [
+              "onboarding/overview",
+              "onboarding/registration",
+              "onboarding/verification",
+              "onboarding/account-setup"
+            ]
+          },
+          {
+            "group": "商户门户",
+            "icon": "gauge",
+            "pages": [
+              "portal/dashboard",
+              "portal/orders",
+              "portal/payment-links",
+              "portal/settlements",
+              "portal/developer-settings",
+              "portal/account"
+            ]
+          },
+          {
+            "group": "订阅收款",
+            "pages": [
+              "concepts/subscription-billing",
+              "portal/subscriptions",
+              "portal/subscription-after-sales"
+            ]
+          },
+          {
+            "group": "核心概念",
+            "icon": "diagram-project",
+            "pages": [
+              "concepts/payment-flow",
+              "concepts/order-lifecycle",
+              "concepts/settlement",
+              "concepts/ledger"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "商户接入",
+        "icon": "code",
+        "groups": [
+          {
+            "group": "快速开始",
+            "icon": "rocket",
+            "pages": [
+              "getting-started/quickstart"
+            ]
+          },
+          {
+            "group": "接入准备",
+            "icon": "plug",
+            "pages": [
+              "integration/overview",
+              "integration/authentication",
+              "integration/sdk",
+              "integration/ip-whitelist",
+              "integration/sandbox"
+            ]
+          },
+          {
+            "group": "支付与退款",
+            "icon": "credit-card",
+            "pages": [
+              {
+                "group": "支付订单",
+                "pages": [
+                  "api/payment/create",
+                  "api/payment/query"
+                ]
+              },
+              {
+                "group": "退款",
+                "pages": [
+                  "api/payment/refund",
+                  "api/payment/query-refund"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "订阅收款",
+            "pages": [
+              "api/subscription/overview",
+              "api/subscription/billing-guide",
+              "api/subscription/reconciliation-guide",
+              "api/subscription/change-guide",
+              {
+                "group": "创建与授权",
+                "pages": [
+                  "api/subscription/create",
+                  "api/subscription/update",
+                  "api/subscription/authorization-session",
+                  "api/subscription/result-session",
+                  "api/subscription/consumer-session"
+                ]
+              },
+              {
+                "group": "查询订阅",
+                "pages": [
+                  "api/subscription/lookup",
+                  "api/subscription/query",
+                  "api/subscription/management-get",
+                  "api/subscription/management-page"
+                ]
+              },
+              {
+                "group": "账单与投递记录",
+                "pages": [
+                  "api/subscription/management-invoices",
+                  "api/subscription/management-attempts",
+                  "api/subscription/management-notifications"
+                ]
+              },
+              {
+                "group": "条款变更",
+                "pages": [
+                  "api/subscription/rules-change",
+                  "api/subscription/rules-operation",
+                  "api/subscription/rules-query",
+                  "api/subscription/rules-history"
+                ]
+              },
+              {
+                "group": "取消订阅",
+                "pages": [
+                  "api/subscription/management-cancel",
+                  "api/subscription/management-operation",
+                  "api/subscription/management-cancellation"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "收银台",
+            "icon": "cart-shopping",
+            "pages": [
+              "checkout/hosted"
+            ]
+          },
+          {
+            "group": "通知回调",
+            "icon": "webhook",
+            "pages": [
+              "api/webhook/overview",
+              "api/webhook/events",
+              "api/webhook/signature"
+            ]
+          },
+          {
+            "group": "附录",
+            "icon": "book-bookmark",
+            "pages": [
+              "appendix/faq",
+              "appendix/errors",
+              "appendix/currency"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "website": "https://www.bananapaid.com"
+    }
+  }
+}

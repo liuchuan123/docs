@@ -1,0 +1,12 @@
+## Authorizations
+
+每次请求均须同时发送以下四个 HTTP Header，值均为字符串。
+
+| 必填请求头 | 填写方式 |
+| --- | --- |
+| `X-Merchant-Id` | 填写平台分配的商户 ID。 |
+| `X-Timestamp` | 填写当前 Unix 毫秒时间戳的十进制字符串。 |
+| `X-Nonce` | 为本次请求生成唯一的随机字符串。 |
+| `X-Signature` | 使用商户私钥对本次请求的签名原文执行 SHA256withRSA 签名，再做 Base64 编码。 |
+
+签名原文的拼接顺序及 GET、POST 示例见[签名与鉴权](/integration/authentication)。

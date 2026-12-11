@@ -1,0 +1,50 @@
+---
+title: "变更条款与取消订阅"
+description: "用版本号和幂等请求号提交操作，查询执行结果与生效时间。"
+---
+
+## 待签约时修改，已生效后改约
+
+消费者尚未签约时，通过[修改待签约订阅](/api/subscription/update)提交完整收款约定和当前版本。修改成功后发送新授权链接。对已经生效的协议，先查[管理详情](/api/subscription/management-get)，读取 `terms_version`、`change_allowed` 和 `change_blocked_code`。已有优惠尚未履约完成、收款状态异常或距账期结束太近，都可能影响改约资格；以该份协议的预检和提交结果为准。
+
+例如，将已生效协议的下期月费从 19.90 调为 24.90，提交以下请求。请替换平台订阅号和实际读取的版本，为本次业务操作保存唯一的 `request_id`。[提交下期条款变更](/api/subscription/rules-change)
+
+```json
+{
+  "subscription_id": "sub_example_001",
+  "request_id": "price-change-001",
+  "expected_version": 1,
+  "amount": 24.90,
+  "cycle_unit": 10,
+  "cycle_count": 1,
+  "reason": "会员下期升级为高级方案"
+}
+```
+
+保存返回的 `data.id` 作为变更操作号。用它[查询变更进度](/api/subscription/rules-operation)；需要主动核实外部处理结果时，调用[核对原变更](/api/subscription/rules-query)。版本冲突时重新读取当前约定，确认仍符合消费者意愿后再决定是否提交新的业务操作。
+
+| 变更操作状态 | 商户如何展示 |
+| --- | --- |
+| 10 已请求、20 处理中、50 结果未知 | 保留当前条款，继续查询原操作。 |
+| 60 待重新授权 | 查看 `consumer_action_available`，将可用的消费者处理入口交给本人。 |
+| 30 已安排 | 展示计划变更。已有确认时间时显示 `effective_at`，保留历史账期原价。 |
+| 70 已生效 | 核对 `new_version` 和详情中的当前条款，更新后续价格。 |
+| 40 失败、80 已取消 | 核对原操作和当前版本，再向消费者说明实际执行的价格。 |
+
+## 取消与退款分开确认
+
+消费者只希望下个月不再续费时，提交期末取消（`mode: 10`）。希望立即终止时使用 `20`。以下是期末取消示例。[提交取消请求](/api/subscription/management-cancel)
+
+```json
+{
+  "subscription_id": "sub_example_001",
+  "request_id": "cancel-001",
+  "expected_version": 1,
+  "mode": 10,
+  "reason": "消费者要求本期结束后停止续费"
+}
+```
+
+1. 保存响应中的 `data.id`。提交超时或结果未知时，保留原请求号，用已知操作号[查询取消进度](/api/subscription/management-operation)，或按订阅号[查询最近取消安排](/api/subscription/management-cancellation)。
+2. 收到 `subscription.cancellation.confirmed` 后，核对 `ended` 和 `effective_at`。期末取消可以已获确认而订阅仍在服务期内。按确认的终止时间更新权益。
+3. 如消费者同时要求退回本期款项，找到本期账单对应的 `order_id`，另行[申请退款](/api/payment/refund)。保存 `refund_id` 跟踪资金结果。未结账单也需单独核对。
