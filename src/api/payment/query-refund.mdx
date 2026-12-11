@@ -4,6 +4,8 @@ description: "根据平台退款交易号查询退款订单的当前状态与详
 openapi: "GET /api/merchant/order/refund/query/{refundId}"
 ---
 
+import MerchantAuthorization from "/snippets/merchant-authorization.mdx";
+
 根据**平台退款交易号（`refund_id`）**查询退款订单的当前状态。
 
 ## 接口信息
@@ -14,6 +16,8 @@ openapi: "GET /api/merchant/order/refund/query/{refundId}"
 | 路径         | `/api/merchant/order/refund/query/{refundId}`       |
 | Content-Type | —（GET 请求无 Body）                                |
 | 鉴权方式     | RSA 签名                                            |
+
+<MerchantAuthorization />
 
 ## 路径参数
 

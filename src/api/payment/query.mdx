@@ -4,6 +4,8 @@ description: "根据平台订单号查询支付订单的当前状态与详细信
 openapi: "GET /api/merchant/order/payment/query/{orderId}"
 ---
 
+import MerchantAuthorization from "/snippets/merchant-authorization.mdx";
+
 根据**平台订单号（`order_id`）**查询支付订单的当前状态和详细信息。
 
 ## 接口信息
@@ -14,6 +16,8 @@ openapi: "GET /api/merchant/order/payment/query/{orderId}"
 | 路径         | `/api/merchant/order/payment/query/{orderId}`       |
 | Content-Type | —（GET 请求无 Body）                                |
 | 鉴权方式     | RSA 签名（签名原文中 Body 部分为空行）              |
+
+<MerchantAuthorization />
 
 ## 路径参数
 

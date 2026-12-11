@@ -4,6 +4,8 @@ description: "创建单次支付并获取收银台地址，或创建订阅并获
 openapi: "POST /api/merchant/payment/create"
 ---
 
+import MerchantAuthorization from "/snippets/merchant-authorization.mdx";
+
 省略 `payment_scene` 或传 `10` 时创建单次支付，返回平台订单号和收银台地址。传 `20` 时创建待授权订阅，详见[订阅收款](/api/subscription/overview)。
 
 <Warning>
@@ -18,6 +20,8 @@ openapi: "POST /api/merchant/payment/create"
 | 路径         | `/api/merchant/payment/create`                |
 | Content-Type | `application/json`                            |
 | 鉴权方式     | RSA 签名（详见 [签名与鉴权](/integration/authentication)） |
+
+<MerchantAuthorization />
 
 ## 单次支付请求参数
 
