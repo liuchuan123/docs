@@ -89,12 +89,12 @@ components:
           maxLength: 254
           type: string
           format: email
-          description: 付款人邮箱，必填
+          description: 付款人邮箱，订阅必填；单次支付选填
           minLength: 1
         phone:
           maxLength: 32
           type: string
-          description: 消费者手机号，必填，使用含国家区号的 E.164 格式
+          description: 消费者手机号，订阅必填，单次支付选填。使用含国家区号的 E.164 格式
           example: "+8613812345678"
           minLength: 1
           pattern: '^\+[1-9][0-9]{1,14}$'
@@ -126,9 +126,7 @@ components:
           example: John Doe
           minLength: 1
       required:
-      - email
       - full_name
-      - phone
 
     CreatePaymentRequest:
       type: object
@@ -143,6 +141,7 @@ components:
           required: [payment_scene, subscription]
           properties:
             payment_scene: { type: integer, enum: [20] }
+            customer: { type: object, required: [email, phone] }
       properties:
         payment_scene: { type: integer, enum: [10, 20], description: 省略时按单次支付处理 }
         subscription: { $ref: "#/components/schemas/MerchantSubscriptionOptionsDTO" }
@@ -375,7 +374,9 @@ components:
           maxLength: 64
           minLength: 0
         customer:
-          "$ref": "#/components/schemas/Customer"
+          allOf:
+            - { $ref: "#/components/schemas/Customer" }
+            - { type: object, required: [email, phone] }
           description: 本次订阅的消费者信息快照，无需商户消费者编号，不按联系方式自动合并
         description:
           type: string

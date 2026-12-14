@@ -8,9 +8,7 @@ import MerchantAuthorization from "/snippets/merchant-authorization.mdx";
 
 省略 `payment_scene` 或传 `10` 时创建单次支付，返回平台订单号和收银台地址。传 `20` 时创建待授权订阅，详见[订阅收款](/api/subscription/overview)。
 
-<Warning>
-  已接入单次支付的商户也需传入 `customer.email` 和 `customer.phone`。缺少任一字段会导致下单校验失败。
-</Warning>
+单次支付可省略 `customer.email` 和 `customer.phone`。创建订阅时，两项都必填。
 
 ## 接口信息
 
@@ -115,8 +113,8 @@ import MerchantAuthorization from "/snippets/merchant-authorization.mdx";
 
 | 字段         | 类型   | 必填 | 说明                       |
 | ------------ | ------ | ---- | -------------------------- |
-| `email` | String | 是 | 付款人邮箱，最多 254 个字符。 |
-| `phone` | String | 是 | 带国家区号的 E.164 手机号，例如 `+14155550123`。 |
+| `email` | String | 否 | 付款人邮箱，最多 254 个字符。 |
+| `phone` | String | 否 | 带国家区号的 E.164 手机号，例如 `+14155550123`。 |
 | `country` | String | 否 | 两位大写国家或地区代码，例如 `US`。 |
 | `customer_reference` | String | 否 | 商户内关联订阅的客户标识，区分大小写，最多 64 个字符。 |
 | `first_name` | String | 否   | 名，最多 64 字符           |
