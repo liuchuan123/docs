@@ -1,0 +1,41 @@
+---
+title: "按商户订单号查询支付订单"
+description: "使用创建支付时提交的商户订单号，查询当前商户的支付订单详情。"
+openapi: "GET /api/merchant/order/payment/query"
+---
+
+## 请求示例
+
+`GET /api/merchant/order/payment/query?merchant_order_no=ORD-001`
+
+## 成功响应
+
+保存 `data.order_id`，示例中的 `payment_status: 2` 表示支付成功。
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "order_id": "26020100012345678",
+    "merchant_order_no": "ORD-001",
+    "payment_status": 2,
+    "payment_amount": 19.9,
+    "payment_currency_code": "USD",
+    "payment_success_time": "2026-12-01 09:30:00",
+    "business_source": 10
+  }
+}
+```
+
+## 未找到记录
+
+根据业务码 `1001009` 判断。请核对环境、商户身份和原请求中的 `merchant_order_no`。
+
+```json
+{
+  "code": 1001009,
+  "msg": "未找到对应记录",
+  "data": null
+}
+```

@@ -1,0 +1,41 @@
+---
+title: "按商户退款单号查询退款"
+description: "使用申请退款时提交的商户退款单号，查询当前商户的退款详情。"
+openapi: "GET /api/merchant/order/refund/query"
+---
+
+## 请求示例
+
+`GET /api/merchant/order/refund/query?merchant_refund_no=REF-001`
+
+## 成功响应
+
+保存 `data.refund_id`，示例中的 `status: 2` 表示这笔退款已成功。
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "refund_id": "26020100098765432",
+    "order_id": "26020100012345678",
+    "merchant_refund_no": "REF-001",
+    "merchant_id": "10001",
+    "refund_amount": 5,
+    "refund_currency": "USD",
+    "status": 2
+  }
+}
+```
+
+## 未找到记录
+
+根据业务码 `1001009` 判断。请核对环境、商户身份和原请求中的 `merchant_refund_no`。
+
+```json
+{
+  "code": 1001009,
+  "msg": "未找到对应记录",
+  "data": null
+}
+```
