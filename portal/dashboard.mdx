@@ -1,0 +1,49 @@
+---
+title: "商户门户首页"
+description: "查看今日收款、成功率与退款，进入订单、订阅及资金管理。"
+---
+
+
+商户门户（<a href="https://merchant.bananapaid.com">merchant.bananapaid.com</a>）首页展示当前商户的收款和退款情况。查某笔钱时，先确定你要查的是客户付款、平台结算还是银行提现，再进入对应页面。
+
+<CardGroup cols={2}>
+  <Card title="交易管理" icon="list-bullet" href="/portal/orders">
+    查看订单、发起退款、跟踪争议
+  </Card>
+  <Card title="订阅管理" icon="calendar" href="/portal/subscriptions">
+    创建协议、核对每期扣款，处理退款与停止续费
+  </Card>
+
+  <Card title="结算管理" icon="bank" href="/portal/settlements">
+    查看结算单、结算明细与提现
+  </Card>
+  <Card title="开发设置" icon="cog" href="/portal/developer-settings">
+    上传 RSA 公钥、配置 IP 白名单与 Webhook
+  </Card>
+  <Card title="账户管理" icon="user" href="/portal/account">
+    商户资料、余额、安全与团队
+  </Card>
+</CardGroup>
+
+## 核心指标卡片
+
+Dashboard 顶部以卡片形式展示当日核心指标：
+
+| 指标 | 说明 |
+| ---- | ---- |
+| 今日交易笔数 | 当日成功支付的交易数量 |
+| 今日交易金额 | 当日成功支付的交易总额 |
+| 成功率 | 当日支付成功率 |
+| 今日退款 | 查看当日退款情况；待结算金额在账户余额中查看 |
+
+## 交易趋势图
+
+Dashboard 以图表展示近期的交易趋势，便于你观察业务波动，及时发现异常。
+
+## 最近交易
+
+展示最近的交易记录，包含交易时间、订单 ID、交易金额、支付方式与交易状态。点击任一条记录可在 [交易管理](/portal/orders#交易详情) 中查看交易详情。
+
+## 经营统计与账户余额
+
+在 **统计 → 经营统计** 选择期间和币种，按小时、天或月查看收款趋势；订阅业务还可查看[订阅经营指标](/portal/subscriptions#核对订阅经营数据)。需要核对可提现金额时，请进入 **账户 → 总览**，按币种查看可用余额、待结算、保证金与储备金。见[账户与对账](/concepts/ledger)。

@@ -1,0 +1,47 @@
+---
+title: "创建待授权订阅"
+description: "创建待消费者授权的协议，保存平台订阅号，并将授权链接交给消费者。"
+openapi: "POST /api/merchant/subscription/create"
+---
+
+## 请求示例
+
+用商户订阅号关联本地会员记录。下例每月收取 19.90 USD。
+
+```json
+{
+  "merchant_subscription_id": "MEMBER-001",
+  "customer": {
+    "full_name": "Alex Chen",
+    "email": "alex@example.com",
+    "phone": "+14155550123"
+  },
+  "terms": {
+    "amount": "19.90",
+    "currency_code": "USD",
+    "cycle_unit": 10,
+    "cycle_count": 1,
+    "offer_type": 0
+  }
+}
+```
+
+## 成功响应
+
+保存平台订阅号和条款版本。有 `data.checkout_url` 时，将消费者引导至该链接完成授权。
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "subscription_id": "SUB-EXAMPLE-001",
+    "lifecycle_status": 10,
+    "terms_version": 1,
+    "checkout_url": "https://cashier.example.com/example-authorization-link",
+    "expires_at": "2026-12-01 09:30:00"
+  }
+}
+```
+
+如果未收到创建响应，用原 `merchant_subscription_id` [查询订阅](/api/subscription/lookup)。
