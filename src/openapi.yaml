@@ -7,6 +7,8 @@ info:
 servers:
   - url: https://openapi.{{DOMAIN_BASE}}
     description: 生产环境
+  - url: https://api-sbx.{{DOMAIN_BASE}}
+    description: 沙盒环境
 
 tags:
   - name: 支付
@@ -46,6 +48,7 @@ components:
           description: 提示信息
           example: success
         data:
+          description: 本次请求的业务结果。
           type: object
           nullable: true
 
@@ -55,7 +58,7 @@ components:
       properties:
         line1: { type: string, maxLength: 128, description: 地址行 1 }
         line2: { type: string, maxLength: 128, description: 地址行 2 }
-        city: { type: string, maxLength: 64 }
+        city: { type: string, maxLength: 64, description: 收货地址所在城市。 }
         state: { type: string, maxLength: 64, description: 州/省 }
         country: { type: string, pattern: "^[A-Z]{2}$", description: "ISO 3166-1 alpha-2 国家代码，如 US、HK、CN" }
         postal_code: { type: string, maxLength: 16, description: 邮编 }
@@ -64,13 +67,13 @@ components:
       type: object
       required: [product_id, name, price, quantity, url]
       properties:
-        product_id: { type: string, maxLength: 64 }
-        name: { type: string, maxLength: 256 }
-        description: { type: string, maxLength: 128 }
+        product_id: { type: string, maxLength: 64, description: 商户系统内的商品标识。 }
+        name: { type: string, maxLength: 256, description: 商品名称。 }
+        description: { type: string, maxLength: 128, description: 商品描述，可填写型号、规格等补充信息，最多 128 个字符。 }
         price: { type: number, minimum: 0, exclusiveMinimum: true, description: 商品单价必须大于 0，整数部分最多 10 位，小数部分最多 8 位，且须符合币种精度 }
-        quantity: { type: integer, minimum: 1, maximum: 999999 }
-        category: { type: string, maxLength: 64 }
-        sku: { type: string, maxLength: 64 }
+        quantity: { type: integer, minimum: 1, maximum: 999999, description: 本项商品的购买数量。 }
+        category: { type: string, maxLength: 64, description: 商户为商品设置的分类。 }
+        sku: { type: string, maxLength: 64, description: 商户用于区分商品规格的 SKU 编码。 }
         url: { type: string, format: uri, maxLength: 512, description: 商品详情链接 }
 
     Shipping:
@@ -89,12 +92,12 @@ components:
           maxLength: 254
           type: string
           format: email
-          description: 付款人邮箱，订阅必填；单次支付选填
+          description: 付款人邮箱。单次支付选填，创建订阅时必填。
           minLength: 1
         phone:
           maxLength: 32
           type: string
-          description: 消费者手机号，订阅必填，单次支付选填。使用含国家区号的 E.164 格式
+          description: 付款人手机号。单次支付选填，创建订阅时必填。使用含国家区号的 E.164 格式。
           example: "+8613812345678"
           minLength: 1
           pattern: '^\+[1-9][0-9]{1,14}$'
@@ -143,7 +146,13 @@ components:
             payment_scene: { type: integer, enum: [20] }
             customer: { type: object, required: [email, phone] }
       properties:
-        payment_scene: { type: integer, enum: [10, 20], description: 省略时按单次支付处理 }
+        payment_scene:
+          type: integer
+          enum: [10, 20]
+          default: 10
+          description: |
+            支付场景。省略或传 `10` 时创建单次支付，返回平台订单号 `order_id` 和收银台地址 `pay_url`。
+            传 `20` 时创建待授权订阅，返回平台订阅号 `subscription_id` 和消费者授权链接 `pay_url`。详见[订阅收款](/api/subscription/overview)。
         subscription: { $ref: "#/components/schemas/MerchantSubscriptionOptionsDTO" }
         merchant_order_no:
           type: string
@@ -154,7 +163,7 @@ components:
           type: number
           minimum: 0
           exclusiveMinimum: true
-          description: 订单金额必须大于 0，整数部分最多 10 位，小数部分最多 8 位，且须符合币种精度
+          description: 订单金额使用 JSON 数字，必须大于 0，整数部分最多 10 位，小数部分最多 8 位，且须符合币种精度
           example: 100.00
         currency_code:
           type: string
@@ -177,6 +186,7 @@ components:
           maxLength: 512
           description: 用户取消支付时的回跳地址
         products:
+          description: 本次订单的商品明细，每项对应一种商品及其购买数量。
           type: array
           minItems: 1
           maxItems: 100
@@ -190,29 +200,38 @@ components:
         - type: object
           properties:
             data:
-              type: object
-              properties:
-                subscription_id:
-                  type: string
-                lifecycle_status:
-                  type: integer
-                  format: int32
-                terms_version:
-                  type: integer
-                  format: int32
-                  description: 当前条款版本，修改待签约订阅时传入
-                expires_at:
-                  type: string
-                  pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
-                  example: "2026-12-01 09:30:00"
-                order_id:
-                  type: string
-                  description: 平台订单号（17 位），后续查询、退款均使用此号
-                  example: "26020100012345678"
-                pay_url:
-                  type: string
-                  description: 收银台地址，引导用户跳转完成支付
-                  example: https://cashier.{{DOMAIN_BASE}}/checkout?orderId=26020100012345678
+              oneOf:
+                - title: 单次支付
+                  type: object
+                  required: [order_id]
+                  properties:
+                    order_id:
+                      type: string
+                      description: 平台订单号，用于后续查询支付和申请退款。
+                    pay_url:
+                      type: string
+                      description: 单次支付收银台地址。
+                - title: 订阅支付
+                  type: object
+                  required: [subscription_id]
+                  properties:
+                    subscription_id:
+                      type: string
+                      description: 平台订阅号，用于后续查询或管理订阅。
+                    lifecycle_status:
+                      type: integer
+                      description: 订阅生命周期状态，10 表示待授权。
+                    terms_version:
+                      type: integer
+                      description: 当前条款版本，修改待签约订阅时传入。
+                    pay_url:
+                      type: string
+                      nullable: true
+                      description: 消费者授权链接，有链接时引导消费者前往签约。
+                    expires_at:
+                      type: string
+                      description: 授权链接到期时间，UTC，格式为 yyyy-MM-dd HH:mm:ss。有有效授权会话时返回。
+                      example: "2026-12-01 09:30:00"
 
     RefundRequest:
       type: object
@@ -247,17 +266,17 @@ components:
 
     RefundPayee:
       type: object
-      description: 代付退款所需的收款人资料
+      description: 代付退款的收款人资料。收到业务码 1001073 时，按收款账户类型补齐此字段。
       required: [last_name, first_name, phone, account_type, account_no]
       properties:
-        last_name: { type: string, maxLength: 64 }
-        first_name: { type: string, maxLength: 64 }
-        middle_name: { type: string, maxLength: 64 }
-        phone: { type: string, maxLength: 32 }
+        last_name: { type: string, maxLength: 64, description: 收款人的姓。 }
+        first_name: { type: string, maxLength: 64, description: 收款人的名。 }
+        middle_name: { type: string, maxLength: 64, description: 收款人的中间名。 }
+        phone: { type: string, maxLength: 32, description: 收款人手机号。 }
         account_type: { type: integer, enum: [1, 2], description: 1 电子钱包，2 银行 }
         wallet_brand: { type: string, maxLength: 32, description: 电子钱包必填 }
         bank_code: { type: string, maxLength: 32, description: 银行账户必填 }
-        account_no: { type: string, maxLength: 64 }
+        account_no: { type: string, maxLength: 64, description: 收款账户号码，电子钱包填钱包账号，银行账户填银行账号。 }
 
     RefundResponse:
       allOf:
@@ -265,13 +284,14 @@ components:
         - type: object
           properties:
             data:
+              description: 本次请求的业务结果。
               type: object
               properties:
                 refund_id:
                   type: string
                   description: 平台退款交易号，后续查询退款使用此号
                   example: "26020100098765432"
-                order_id: { type: string, example: "26020100012345678" }
+                order_id: { type: string, example: "26020100012345678", description: 关联的平台支付订单号。 }
                 status:
                   type: integer
                   description: 退款交易状态（0=初始化,1=处理中,2=成功,5=已取消,6=失败）
@@ -283,6 +303,7 @@ components:
         - type: object
           properties:
             data:
+              description: 本次请求的业务结果。
               type: object
               properties:
                 order_id: { type: string, description: "平台订单号（与创建返回的 order_id、查询入参 orderId 为同一值）", example: "26020100012345678" }
@@ -290,14 +311,14 @@ components:
                 business_source: { type: integer, nullable: true, description: 10 普通支付，20 订阅；历史订单可为空 }
                 subscription_id: { type: string, nullable: true, description: 关联平台订阅号 }
                 business_reference: { type: string, nullable: true, description: 来源业务记录号，订阅账单订单关联账单号 }
-                payment_currency_code: { type: string, example: USD }
-                payment_amount: { type: number, example: 100.00 }
+                payment_currency_code: { type: string, example: USD, description: 订单支付币种代码。 }
+                payment_amount: { type: number, example: 100.00, description: 订单支付金额，以支付币种的主单位表示。 }
                 payment_status:
                   type: integer
                   description: 订单维度支付状态（0=待支付,1=支付中,2=支付成功,3=支付失败,4=部分退款,5=已退款,6=已关闭,7=争议中,8=已过期）
                   example: 2
                 payment_success_time: { type: string, description: "支付成功时间，格式 yyyy-MM-dd HH:mm:ss", example: "2026-02-01 12:00:00" }
-                settlement_currency_code: { type: string, example: USD }
+                settlement_currency_code: { type: string, example: USD, description: 订单结算币种代码。 }
                 settlement_amount: { type: number, description: 订单记录的结算金额，按结算币种精度展示, example: 98.00 }
 
     RefundQueryResponse:
@@ -306,20 +327,21 @@ components:
         - type: object
           properties:
             data:
+              description: 本次请求的业务结果。
               type: object
               properties:
                 refund_id: { type: string, description: 平台退款交易号, example: "26020100098765432" }
                 order_id: { type: string, description: 关联订单号, example: "26020100012345678" }
-                merchant_id: { type: string, example: "10001" }
+                merchant_id: { type: string, example: "10001", description: 该笔退款所属的商户编号。 }
                 merchant_refund_no: { type: string, description: 商户退款单号, example: REF-20260201-0001 }
-                refund_amount: { type: number, example: 50.00 }
-                refund_currency: { type: string, example: USD }
+                refund_amount: { type: number, example: 50.00, description: 本笔退款金额，以退款币种的主单位表示。 }
+                refund_currency: { type: string, example: USD, description: 本笔退款的币种代码。 }
                 status:
                   type: integer
                   description: 退款交易状态（0=初始化,1=处理中,2=成功,5=已取消,6=失败）
                   example: 2
-                reason: { type: string }
-                remark: { type: string }
+                reason: { type: string, description: 商户申请退款时填写的原因。 }
+                remark: { type: string, description: 商户申请退款时填写的备注。 }
 
     CustomerAddressReqDTO:
       type: object
@@ -366,13 +388,16 @@ components:
       properties:
         collect_shipping:
           type: boolean
-          description: 是否在签约时向消费者收集收货资料。传 true 时，请省略顶层 shipping。
-        shipping: { $ref: "#/components/schemas/Shipping" }
+          description: 是否在签约时向消费者收集收货资料。传 true 时省略 shipping。修改待签约订阅时，同时省略这两个字段可保留原配送约定。
+        shipping:
+          description: 商户提供的完整收货资料。创建订阅无需配送时可省略。传入此字段时请省略 collect_shipping。
+          allOf:
+            - { $ref: "#/components/schemas/Shipping" }
         merchant_subscription_id:
           type: string
-          description: 商户内唯一订阅号，作为创建幂等键
+          description: 商户内唯一订阅号，作为创建幂等键。须包含非空白字符。
           maxLength: 64
-          minLength: 0
+          minLength: 1
         customer:
           allOf:
             - { $ref: "#/components/schemas/Customer" }
@@ -410,7 +435,7 @@ components:
           pattern: "[A-Z]{3}"
         amount:
           type: string
-          description: 常规每期主单位金额，必须大于零且符合币种精度
+          description: 每期金额，使用十进制字符串，例如 "19.90"。须大于零且符合币种精度。
         cycle_unit:
           type: integer
           format: int32
@@ -451,7 +476,7 @@ components:
           type: string
           pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
           example: "2026-12-01 09:30:00"
-          description: 明确约定的服务与扣款最早UTC起点；空值表示消费者授权成功后开始
+          description: 明确约定的服务与扣款最早 UTC 起点，新建时须晚于当前 UTC 时间；空值表示消费者授权成功后开始
         billing_end_at:
           type: string
           pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
@@ -466,11 +491,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/SubscriptionCreateRespDTO"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     SubscriptionCreateRespDTO:
       type: object
@@ -498,11 +525,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/MerchantSubscriptionRulesOperationRespDTO"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     MerchantSubscriptionRulesOperationRespDTO:
       type: object
@@ -619,11 +648,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/SubscriptionResultSessionLink"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     SubscriptionResultSessionLink:
       type: object
@@ -676,15 +707,21 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/SubscriptionManagementOperation"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     SubscriptionManagementOperation:
       type: object
       properties:
+        confirmed_at:
+          type: string
+          format: date-time
+          description: 平台确认取消操作成功的 UTC 时间。周期末取消的实际生效时间见 effective_at。
         id:
           type: string
           description: 平台操作号
@@ -724,11 +761,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/SubscriptionConsumerLink"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     SubscriptionConsumerLink:
       type: object
@@ -744,11 +783,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/PageResultSubscriptionRulesHistory"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     PageResultSubscriptionRulesHistory:
       type: object
@@ -806,11 +847,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/MerchantSubscriptionDetailRespDTO"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     MerchantSubscriptionDetailRespDTO:
       type: object
@@ -824,14 +867,12 @@ components:
           type: string
           description: 订阅所属商户
         created_at:
+          description: 订阅创建时间。
           type: string
           format: date-time
         original_description:
+          description: 创建订阅时填写的收款描述。
           type: string
-        history_entries:
-          type: array
-          items:
-            "$ref": "#/components/schemas/SubscriptionHistoryEntryDTO"
         original_terms:
           "$ref": "#/components/schemas/SubscriptionTermsPreviewReqDTO"
         id:
@@ -861,18 +902,16 @@ components:
           type: string
           description: 当前无法取消订阅时的本地化原因
         cancellation_scheduled:
+          description: 是否已安排在未来终止订阅。
           type: boolean
         scheduled_cancellation_at:
+          description: 订阅计划取消的时间。
           type: string
           format: date-time
         service_start:
+          description: 订阅服务开始时间。
           type: string
           format: date-time
-        cancellation_history:
-          type: array
-          description: 最近的取消请求，仅管理详情返回，按提交顺序倒序
-          items:
-            "$ref": "#/components/schemas/SubscriptionManagementOperation"
         collection_status:
           type: integer
           format: int32
@@ -883,7 +922,7 @@ components:
           description: 当前约定版本，首版为 1
         change_allowed:
           type: boolean
-          description: 管理详情的改约预检结果，其他响应可空
+          description: 当前订阅的改约预检结果，其他响应可空
         change_blocked_code:
           type: integer
           format: int32
@@ -952,30 +991,39 @@ components:
       type: object
       properties:
         kind:
+          description: 历史事件类型：10 账单创建，20 扣款记录，30 条款变更申请，40 取消申请，50 草稿修改。
           type: integer
           format: int32
         record_id:
+          description: 该历史事件对应的业务记录编号。
           type: string
         occurred_at:
+          description: 该历史事件的发生时间。
           type: string
           format: date-time
         actor:
+          description: 该历史事件的操作方。
           type: string
         order_id:
+          description: 关联的平台支付订单号。
           type: string
         amount:
-          type: number
+          description: 关联账单的主单位金额，以字符串返回。
+          type: string
         currency_code:
+          description: 该历史事件关联的账单币种代码。
           type: string
     CommonResultPageResultMerchantSubscriptionDetailRespDTO:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/PageResultMerchantSubscriptionDetailRespDTO"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     PageResultMerchantSubscriptionDetailRespDTO:
       type: object
@@ -997,11 +1045,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/PageResultSubscriptionManagementNotification"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     PageResultSubscriptionManagementNotification:
       type: object
@@ -1061,11 +1111,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/PageResultMerchantSubscriptionInvoiceRespDTO"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     MerchantSubscriptionInvoiceRespDTO:
       type: object
@@ -1129,11 +1181,13 @@ components:
       type: object
       properties:
         code:
+          description: 业务状态码，200 表示成功。
           type: integer
           format: int32
         data:
           "$ref": "#/components/schemas/PageResultMerchantSubscriptionAttemptRespDTO"
         msg:
+          description: 本次请求的处理结果说明。
           type: string
     MerchantSubscriptionAttemptRespDTO:
       type: object
@@ -1186,46 +1240,6 @@ components:
       required:
       - list
       - total
-    CommonResultMerchantSubscriptionSummary:
-      type: object
-      properties:
-        code:
-          type: integer
-          format: int32
-        data:
-          "$ref": "#/components/schemas/MerchantSubscriptionSummary"
-        msg:
-          type: string
-    MerchantSubscriptionSummary:
-      type: object
-      description: 订阅状态摘要
-      properties:
-        subscription_id:
-          type: string
-          description: 平台订阅号
-        merchant_subscription_id:
-          type: string
-          description: 商户创建幂等号
-        lifecycle_status:
-          type: integer
-          format: int32
-          description: 订阅关系状态
-        collection_status:
-          type: integer
-          format: int32
-          description: 独立于关系状态的收款状态
-        terms_version:
-          type: integer
-          format: int32
-          description: 修改或取消时提交的当前版本
-        current_period_end:
-          type: string
-          format: date-time
-          description: 当前服务周期结束时间（UTC），未知为空
-        next_collection_at:
-          type: string
-          format: date-time
-          description: 已确认的下次扣款时间（UTC），未知为空
     MerchantSubscriptionOptionsDTO:
       type: object
       description: 统一下单的订阅条款
@@ -1274,7 +1288,7 @@ components:
           type: string
           pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
           example: "2026-12-01 09:30:00"
-          description: 明确约定的服务与扣款最早UTC起点；空值表示消费者授权成功后开始
+          description: 明确约定的服务与扣款最早 UTC 起点，新建时须晚于当前 UTC 时间；空值表示消费者授权成功后开始
         billing_end_at:
           type: string
           pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
@@ -1312,7 +1326,7 @@ paths:
   /api/merchant/payment/create:
     post:
       tags: [支付]
-      summary: 创建支付或待授权订阅
+      summary: 创建支付或订阅
       operationId: createPayment
       requestBody:
         required: true
@@ -1327,6 +1341,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreatePaymentResponse"
+              examples:
+                payment:
+                  summary: 单次支付创建成功
+                  value:
+                    code: 200
+                    msg: success
+                    data: { order_id: "26020100012345678", pay_url: "https://cashier.example.com/example-payment-link" }
+                subscription:
+                  summary: 创建订阅，等待消费者授权
+                  value:
+                    code: 200
+                    msg: success
+                    data:
+                      subscription_id: "SUB-EXAMPLE-001"
+                      lifecycle_status: 10
+                      terms_version: 1
+                      pay_url: "https://cashier.example.com/example-authorization-link"
+                      expires_at: "2026-12-01 09:30:00"
 
   /api/merchant/payment/refund:
     post:
@@ -1377,6 +1409,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/RefundQueryResponse"
 
+  /api/merchant/order/payment/query:
+    get:
+      tags: [订单]
+      summary: 按商户订单号查询支付订单
+      description: 使用创建支付时提交的商户订单号，查询当前商户的支付订单详情。
+      operationId: MerchantOrder_queryPaymentByMerchantOrderNo
+      parameters:
+        - name: merchant_order_no
+          in: query
+          required: true
+          description: 创建支付时提交的商户订单号，须包含非空白字符。
+          schema: { type: string, minLength: 1, maxLength: 64 }
+          example: ORD-20260201-0001
+      responses:
+        "200":
+          description: 业务码 200 表示查询成功，1001009 表示当前商户下未找到对应记录。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentQueryResponse"
+
+  /api/merchant/order/refund/query:
+    get:
+      tags: [订单]
+      summary: 按商户退款单号查询退款
+      description: 使用申请退款时提交的商户退款单号，查询当前商户的退款详情。
+      operationId: MerchantOrder_queryRefundByMerchantRefundNo
+      parameters:
+        - name: merchant_refund_no
+          in: query
+          required: true
+          description: 申请退款时提交的商户退款单号，须包含非空白字符。
+          schema: { type: string, minLength: 1, maxLength: 64 }
+          example: REF-20260201-0001
+      responses:
+        "200":
+          description: 业务码 200 表示查询成功，1001009 表示当前商户下未找到对应记录。
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundQueryResponse"
+
   "/api/merchant/subscription/update/{subscription_id}/{version}":
     post:
       tags:
@@ -1411,13 +1485,13 @@ paths:
             "*/*":
               schema:
                 "$ref": "#/components/schemas/CommonResultSubscriptionCreateRespDTO"
-  "/api/merchant/subscription/rules/query":
+  "/api/merchant/subscription/rules/sync":
     post:
       tags:
       - 商户 - 订阅条款变更
       summary: 核对原条款变更的处理结果
       description: 核对已提交的变更，更新该操作的处理状态。
-      operationId: MerchantSubscriptionRules_query
+      operationId: MerchantSubscriptionRules_sync
       parameters:
       - name: operation_id
         in: query
@@ -1507,9 +1581,18 @@ paths:
         '200':
           description: OK
           content:
-            "*/*":
+            application/json:
               schema:
                 "$ref": "#/components/schemas/CommonResultSubscriptionCreateRespDTO"
+              example:
+                code: 200
+                msg: success
+                data:
+                  subscription_id: "SUB-EXAMPLE-001"
+                  lifecycle_status: 10
+                  terms_version: 1
+                  checkout_url: "https://cashier.example.com/example-authorization-link"
+                  expires_at: "2026-12-01 09:30:00"
   "/api/merchant/subscription/consumer-session":
     post:
       tags:
@@ -1591,16 +1674,16 @@ paths:
         description: 页码，从 1 开始
         required: false
         schema:
-          type: string
-          default: '1'
+          type: integer
+          default: 1
           minimum: 1
       - name: page_size
         in: query
         description: 每页条数，最多 100 条
         required: false
         schema:
-          type: string
-          default: '20'
+          type: integer
+          default: 20
           maximum: 100
           minimum: 1
       responses:
@@ -1615,7 +1698,7 @@ paths:
       tags:
       - 商户 - 订阅签约
       summary: 按平台订阅号查询订阅
-      description: 返回当前及首版条款和变更资格，操作时间线见管理详情。尚未确认的扣款时间可为空。
+      description: 返回当前及首版条款和变更资格，历史事件通过订阅操作时间线接口查询。
       operationId: MerchantSubscription_query
       parameters:
       - name: subscription_id
@@ -1675,7 +1758,7 @@ paths:
         required: false
         schema:
           type: string
-          description: 商户提供的消费者引用，精确匹配且必须同时指定商户范围
+          description: 按消费者引用在当前商户下精确匹配。
           maxLength: 64
           minLength: 0
       - name: subscription_id
@@ -1787,16 +1870,16 @@ paths:
         description: 页码，从 1 开始
         required: false
         schema:
-          type: string
-          default: '1'
+          type: integer
+          default: 1
           minimum: 1
       - name: page_size
         in: query
         description: 每页条数，最多 100 条
         required: false
         schema:
-          type: string
-          default: '20'
+          type: integer
+          default: 20
           maximum: 100
           minimum: 1
       responses:
@@ -1825,16 +1908,16 @@ paths:
         description: 页码，从 1 开始
         required: false
         schema:
-          type: string
-          default: '1'
+          type: integer
+          default: 1
           minimum: 1
       - name: page_size
         in: query
         description: 每页条数，最多 100 条
         required: false
         schema:
-          type: string
-          default: '20'
+          type: integer
+          default: 20
           maximum: 100
           minimum: 1
       responses:
@@ -1844,26 +1927,6 @@ paths:
             "*/*":
               schema:
                 "$ref": "#/components/schemas/CommonResultPageResultMerchantSubscriptionInvoiceRespDTO"
-  "/api/merchant/subscription/management/get":
-    get:
-      tags:
-      - 商户 - 订阅管理
-      summary: 查询订阅详情
-      operationId: MerchantSubscriptionManagement_detail
-      parameters:
-      - name: subscription_id
-        in: query
-        description: 平台订阅号
-        required: true
-        schema:
-          type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            "*/*":
-              schema:
-                "$ref": "#/components/schemas/CommonResultMerchantSubscriptionDetailRespDTO"
   "/api/merchant/subscription/management/cancellation":
     get:
       tags:
@@ -1910,16 +1973,16 @@ paths:
         description: 页码，从 1 开始
         required: false
         schema:
-          type: string
-          default: '1'
+          type: integer
+          default: 1
           minimum: 1
       - name: page_size
         in: query
         description: 每页条数，最多 100 条
         required: false
         schema:
-          type: string
-          default: '20'
+          type: integer
+          default: 20
           maximum: 100
           minimum: 1
       responses:
@@ -1929,34 +1992,76 @@ paths:
             "*/*":
               schema:
                 "$ref": "#/components/schemas/CommonResultPageResultMerchantSubscriptionAttemptRespDTO"
-  "/api/merchant/subscription/lookup":
+  "/api/merchant/subscription/query":
     get:
-      tags:
-      - 商户 - 订阅签约
-      summary: 精确查询订阅状态
-      description: 两个编号只传一个。创建超时可按原商户订阅号查回。
-      operationId: MerchantSubscription_lookup
+      tags: [商户 - 订阅签约]
+      summary: 按商户订阅号查询订阅
+      description: 使用创建时提交的商户订阅号，查回当前详情、首版条款和变更资格。
+      operationId: MerchantSubscription_queryByMerchantSubscriptionId
       parameters:
-      - name: subscription_id
-        in: query
-        description: 平台订阅号，与商户订阅号二选一
-        required: false
-        schema:
-          type: string
-          maxLength: 64
-          minLength: 1
-      - name: merchant_subscription_id
-        in: query
-        description: 创建时的商户订阅号
-        required: false
-        schema:
-          type: string
-          maxLength: 64
-          minLength: 1
+        - name: merchant_subscription_id
+          in: query
+          required: true
+          description: 商户订阅号，须包含非空白字符。
+          schema: { type: string, minLength: 1, maxLength: 64 }
       responses:
         '200':
-          description: OK
+          description: 订阅查询结果
           content:
-            "*/*":
+            application/json:
               schema:
-                "$ref": "#/components/schemas/CommonResultMerchantSubscriptionSummary"
+                $ref: "#/components/schemas/CommonResultMerchantSubscriptionDetailRespDTO"
+  "/api/merchant/subscription/history":
+    get:
+      tags: [商户 - 订阅签约]
+      summary: 查询订阅操作时间线
+      description: 按平台订阅号查看账单、扣款、条款变更及取消等历史事件。
+      operationId: MerchantSubscription_history
+      parameters:
+        - name: subscription_id
+          in: query
+          required: true
+          description: 平台订阅号，须包含非空白字符。
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        '200':
+          description: 订阅查询结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, description: 业务状态码，200 表示成功。 }
+                  msg: { type: string, description: 处理结果说明。 }
+                  data:
+                    type: array
+                    description: 当前订阅的历史记录列表。
+                    items:
+                      $ref: "#/components/schemas/SubscriptionHistoryEntryDTO"
+  "/api/merchant/subscription/cancellation/history":
+    get:
+      tags: [商户 - 订阅签约]
+      summary: 查询订阅取消历史
+      description: 按平台订阅号查看历次取消请求的模式、状态及已确认的生效时间。
+      operationId: MerchantSubscription_cancellationHistory
+      parameters:
+        - name: subscription_id
+          in: query
+          required: true
+          description: 平台订阅号，须包含非空白字符。
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        '200':
+          description: 订阅查询结果
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code: { type: integer, description: 业务状态码，200 表示成功。 }
+                  msg: { type: string, description: 处理结果说明。 }
+                  data:
+                    type: array
+                    description: 当前订阅的历史记录列表。
+                    items:
+                      $ref: "#/components/schemas/SubscriptionManagementOperation"

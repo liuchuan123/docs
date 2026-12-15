@@ -34,21 +34,11 @@ description: "创建待授权订阅，跟踪每期账单，处理条款变更和
 }
 ```
 
-保存响应中的 `subscription_id` 和 `terms_version`。将 `checkout_url` 提供给消费者完成授权，并留意链接有效期 `expires_at`。如果创建超时，用原 `merchant_subscription_id` [查回原订阅](/api/subscription/lookup)。使用商户订阅号和平台订阅号查询时，每次只传其中一个。
+保存响应中的 `subscription_id` 和 `terms_version`。将 `checkout_url` 提供给消费者完成授权，并留意链接有效期 `expires_at`。如果创建超时，用原 `merchant_subscription_id` [查回原订阅](/api/subscription/lookup)。已有平台订阅号时，可[按平台订阅号查询](/api/subscription/query)。两种查询返回相同的详情，历史记录分别通过[操作时间线](/api/subscription/history)和[取消历史](/api/subscription/cancellation-history)获取。
 
 ### 通过原创建支付接口接入
 
-**订阅需要配送时，按创建入口选择字段。**
-
-| 收货资料来源 | 专用订阅接口 | 统一支付入口（`payment_scene=20`） |
-| --- | --- | --- |
-| 无需配送 | 两项均省略 | 两项均省略 |
-| 商户已有收货资料 | 传顶层 `shipping` | 传顶层 `shipping` |
-| 消费者在签约时填写 | 传顶层 `collect_shipping: true` | 传 `subscription.collect_shipping: true` |
-
-选择消费者填写时，请省略 `shipping`。同时提交收货资料并要求消费者填写会导致请求被拒绝。
-
-已接入支付 API 的商户也可以通过[创建支付或订阅](/api/payment/create)提交以下请求。每笔订阅只需选择一个创建入口。此入口将 `merchant_order_no` 用作商户订阅号，金额与币种放在顶层，周期与优惠放在 `subscription` 内。
+已接入支付 API 的商户也可以通过[创建支付](/api/payment/create)提交以下请求。每笔订阅只需选择一个创建入口。此入口将 `merchant_order_no` 用作商户订阅号，金额与币种放在顶层，周期与优惠放在 `subscription` 内。
 
 ```json
 {
@@ -66,6 +56,16 @@ description: "创建待授权订阅，跟踪每期账单，处理条款变更和
 ```
 
 此入口在 `data.pay_url` 返回可用的授权链接。创建成功后用 `subscription_id` 查询订阅；后续账单产生实际支付订单时，才能用该笔 `order_id` 查询支付或申请退款。
+
+### 需要配送时
+
+| 收货资料来源 | 专用订阅接口 | 统一支付入口（`payment_scene=20`） |
+| --- | --- | --- |
+| 无需配送 | 两项均省略 | 两项均省略 |
+| 商户已有收货资料 | 传顶层 `shipping` | 传顶层 `shipping` |
+| 消费者在签约时填写 | 传顶层 `collect_shipping: true` | 传 `subscription.collect_shipping: true` |
+
+选择消费者填写时，请省略 `shipping`。同时提交收货资料并要求消费者填写会导致请求被拒绝。
 
 ## 授权后如何确认收款
 

@@ -10,6 +10,15 @@ description: "确认环境与商户身份，配置 RSA 签名、回调地址和 
   还没入驻？先去 [商户门户](https://merchant.{{DOMAIN_BASE}}) 注册账号，审核通过后才能调用 API。
 </Tip>
 
+## OpenAPI 请求地址
+
+| 环境 | OpenAPI 域名 |
+| --- | --- |
+| 沙盒 | `https://api-sbx.{{DOMAIN_BASE}}` |
+| 生产 | `https://openapi.{{DOMAIN_BASE}}` |
+
+请求 URL 由环境域名和接口页给出的完整路径组成。例如，沙盒创建支付使用 `POST https://api-sbx.{{DOMAIN_BASE}}/api/merchant/payment/create`。配置客户端时把域名填入 Base URL；签名时使用路径 `/api/merchant/payment/create`。
+
 ## 接入流程
 
 <Steps>
@@ -80,9 +89,7 @@ description: "确认环境与商户身份，配置 RSA 签名、回调地址和 
 | `X-Nonce`        | 是   | 随机字符串，每次请求唯一      |
 | `X-Signature`    | 是   | RSA 签名（Base64 编码）       |
 
-## 接口前缀
-
-所有 OpenAPI 接口统一使用生产环境前缀：`https://openapi.{{DOMAIN_BASE}}/api`
+## 选择业务接口
 
 <CardGroup cols={2}>
   <Card title="订阅收款" icon="calendar" href="/api/subscription/overview">

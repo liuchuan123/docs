@@ -36,15 +36,15 @@ description: "接入过程中的高频问题、排查思路与最佳实践"
 
 <AccordionGroup>
   <Accordion title="创建支付返回商户订单号重复（1001005）">
-    同一 `merchant_order_no` 已存在，平台不会重复建单。已保存平台订单号时，用 `order_id` [查询支付订单](/api/payment/query)。若创建响应丢失，请先在商户门户按商户订单号查找原单，确认状态后再处理。
+    同一 `merchant_order_no` 已存在，平台不会重复建单。已保存平台订单号时，用 `order_id` [查询支付订单](/api/payment/query)。若创建响应丢失，可[按商户订单号查询原单](/api/payment/lookup)，确认状态后再处理。
   </Accordion>
   <Accordion title="查询要用哪个 ID？">
-    - 查支付：用**平台订单号 `order_id`**（创建支付返回值），不是商户订单号
-    - 查退款：用**平台退款交易号 `refund_id`**（发起退款返回值）
-    - 退款：按**平台订单号 `order_id`** 发起
+    - 查支付：用平台 `order_id` [按平台编号查询](/api/payment/query)，或用 `merchant_order_no` [按商户订单号查询](/api/payment/lookup)。
+    - 查退款：用平台 `refund_id` [按平台编号查询](/api/payment/query-refund)，或用 `merchant_refund_no` [按商户退款单号查询](/api/payment/lookup-refund)。
+    - 申请退款：传入原支付的 `order_id`。
   </Accordion>
   <Accordion title="下单超时没拿到响应怎么办？">
-    先用 `merchant_order_no` 对应记录、或对返回过的 `order_id` 调用 [支付查询](/api/payment/query) 判断订单是否已创建/已支付，再决定补单或引导用户重付。切勿用同一订单号盲目重试。
+    先用原 `merchant_order_no` [查询原单](/api/payment/lookup)，或用已保存的 `order_id` [按平台编号查询](/api/payment/query)， 判断订单是否已创建/已支付，再决定补单或引导用户重付。切勿用同一订单号盲目重试。
   </Accordion>
   <Accordion title="金额精度报错（1001063）">
     USD 和 HKD 的交易金额最多保留两位小数。请检查提交的原始金额，例如 19.90 美元传 `19.90`。详见[支持币种](/appendix/currency)。

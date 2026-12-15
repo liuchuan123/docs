@@ -5,7 +5,7 @@ description: "用版本号和幂等请求号提交操作，查询执行结果与
 
 ## 待签约时修改，已生效后改约
 
-消费者尚未签约时，通过[修改待签约订阅](/api/subscription/update)提交完整收款约定和当前版本。修改成功后发送新授权链接。对已经生效的协议，先查[管理详情](/api/subscription/management-get)，读取 `terms_version`、`change_allowed` 和 `change_blocked_code`。已有优惠尚未履约完成、收款状态异常或距账期结束太近，都可能影响改约资格；以该份协议的预检和提交结果为准。
+消费者尚未签约时，通过[修改待签约订阅](/api/subscription/update)提交完整收款约定和当前版本。修改成功后发送新授权链接。对已经生效的协议，先查[订阅详情](/api/subscription/query)，读取 `terms_version`、`change_allowed` 和 `change_blocked_code`。已有优惠尚未履约完成、收款状态异常或距账期结束太近，都可能影响改约资格；以该份协议的预检和提交结果为准。
 
 例如，将已生效协议的下期月费从 19.90 调为 24.90，提交以下请求。请替换平台订阅号和实际读取的版本，为本次业务操作保存唯一的 `request_id`。[提交下期条款变更](/api/subscription/rules-change)
 

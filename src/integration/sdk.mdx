@@ -398,6 +398,36 @@ a3f7b2c1d4e5
 
 更多见 [常见问题与排错](/appendix/faq)。
 
+## 本地签名自测
+
+使用固定时间戳 `1700000000000` 和随机串 `test-nonce`，对比以下六行签名原文。最后一行末尾没有换行。这些固定值仅用于本地比较。
+
+**GET 查询**。请求路径为 `/api/merchant/order/payment/query`，查询参数为 `merchant_order_no=ORD%2B001`。签名时参数值使用解码后的加号，第四行留空。
+
+```text
+GET
+/api/merchant/order/payment/query
+merchant_order_no=ORD+001
+
+1700000000000
+test-nonce
+```
+
+**POST 请求体**。使用以下片段单独验证金额与商品数组的签名处理。规范化结果为 `amount=19.9&name=Guidebook&quantity=1`，按 UTF-8 计算 SHA-256。
+
+```json
+{"products":[{"quantity":1,"name":"Guidebook"}],"amount":19.9}
+```
+
+```text
+POST
+/api/merchant/payment/create
+
+0582b990d656c1cf3c1720d57bfe0f6fea804e0ae06cc03131542ef68b3a124c
+1700000000000
+test-nonce
+```
+
 ## 相关页面
 
 - [签名与鉴权](/integration/authentication) — 算法完整说明

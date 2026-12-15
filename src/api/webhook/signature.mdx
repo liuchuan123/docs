@@ -102,8 +102,9 @@ const crypto = require('crypto');
 
 function verifyWebhook(headers, rawBody, secret) {
     // 1. 解析签名头
-    const sigHeader = headers['x-signature'];
-    const match = sigHeader.match(/t=(\d+),v1=([a-f0-9]+)/);
+    const sigHeader = headers?.['x-signature'];
+    if (typeof sigHeader !== 'string') return false;
+    const match = sigHeader.match(/^t=(\d{1,12}),v1=([a-f0-9]{64})$/);
     if (!match) {
         return false; // 格式错误
     }
@@ -134,15 +135,15 @@ function verifyWebhook(headers, rawBody, secret) {
     }
 }
 
-// 使用示例
-app.post('/webhook', (req, res) => {
-    const rawBody = JSON.stringify(req.body); // 注意：需获取原始 body
+// 在全局 express.json() 之前注册此路由，以保留签名使用的原始请求体。
+app.post('/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+    const rawBody = req.body.toString('utf8');
     const isValid = verifyWebhook(req.headers, rawBody, WEBHOOK_SECRET);
     if (!isValid) {
         return res.status(401).send('Invalid signature');
     }
 
-    const eventId = req.body.event_id;
+    const eventId = JSON.parse(rawBody).event_id;
     // 检查 eventId 是否已处理...
 
     // 处理业务逻辑...
@@ -209,14 +210,18 @@ public class WebhookVerifier {
 ```python
 import hmac
 import hashlib
+import re
 import time
 
 def verify_webhook(signature_header: str, raw_body: str, secret: str) -> bool:
     # 1. 解析签名头
     # "t=123,v1=abc" -> t="123", v1="abc"
-    parts = dict(p.split("=") for p in signature_header.split(","))
-    timestamp = parts["t"]
-    received_sig = parts["v1"]
+    if not isinstance(signature_header, str):
+        return False
+    match = re.fullmatch(r"t=([0-9]{1,12}),v1=([a-f0-9]{64})", signature_header)
+    if match is None:
+        return False
+    timestamp, received_sig = match.groups()
 
     # 2. 检查时间窗口（±5分钟）
     now = int(time.time())
@@ -237,6 +242,23 @@ def verify_webhook(signature_header: str, raw_body: str, secret: str) -> bool:
 
   </Tab>
 </Tabs>
+
+### 本地验证示例
+
+将下列断言放在上方 Python 函数之后运行。示例密钥只用于本地验证。
+
+```python
+secret = "example-secret"
+body = '{"event_id":"evt_example"}'
+ts = str(int(time.time()))
+mac = hmac.new(secret.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()
+header = f"t={ts},v1={mac}"
+
+assert verify_webhook(header, body, secret)
+assert not verify_webhook(None, body, secret)
+assert not verify_webhook("invalid", body, secret)
+assert not verify_webhook(header, body + " ", secret)
+```
 
 ## 常见问题
 

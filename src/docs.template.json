@@ -30,179 +30,188 @@
     }
   },
   "navigation": {
-    "tabs": [
+    "languages": [
       {
-        "tab": "帮助文档",
-        "icon": "book-open",
-        "groups": [
+        "language": "zh-Hans",
+        "default": true,
+        "tabs": [
           {
-            "group": "概览",
-            "icon": "compass",
-            "pages": [
-              "index",
-              "help/payer"
-            ]
-          },
-          {
-            "group": "入驻指南",
-            "icon": "clipboard-check",
-            "pages": [
-              "onboarding/overview",
-              "onboarding/registration",
-              "onboarding/verification",
-              "onboarding/account-setup"
-            ]
-          },
-          {
-            "group": "商户门户",
-            "icon": "gauge",
-            "pages": [
-              "portal/dashboard",
-              "portal/orders",
-              "portal/payment-links",
-              "portal/settlements",
-              "portal/developer-settings",
-              "portal/account"
-            ]
-          },
-          {
-            "group": "订阅收款",
-            "pages": [
-              "concepts/subscription-billing",
-              "portal/subscriptions",
-              "portal/subscription-after-sales"
-            ]
-          },
-          {
-            "group": "核心概念",
-            "icon": "diagram-project",
-            "pages": [
-              "concepts/payment-flow",
-              "concepts/order-lifecycle",
-              "concepts/settlement",
-              "concepts/ledger"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "商户接入",
-        "icon": "code",
-        "groups": [
-          {
-            "group": "快速开始",
-            "icon": "rocket",
-            "pages": [
-              "getting-started/quickstart"
-            ]
-          },
-          {
-            "group": "接入准备",
-            "icon": "plug",
-            "pages": [
-              "integration/overview",
-              "integration/authentication",
-              "integration/sdk",
-              "integration/ip-whitelist",
-              "integration/sandbox"
-            ]
-          },
-          {
-            "group": "支付与退款",
-            "icon": "credit-card",
-            "pages": [
+            "tab": "帮助文档",
+            "icon": "book-open",
+            "groups": [
               {
-                "group": "支付订单",
+                "group": "概览",
+                "icon": "compass",
                 "pages": [
-                  "api/payment/create",
-                  "api/payment/query"
+                  "index",
+                  "help/payer"
                 ]
               },
               {
-                "group": "退款",
+                "group": "入驻指南",
+                "icon": "clipboard-check",
                 "pages": [
-                  "api/payment/refund",
-                  "api/payment/query-refund"
+                  "onboarding/overview",
+                  "onboarding/registration",
+                  "onboarding/verification",
+                  "onboarding/account-setup"
+                ]
+              },
+              {
+                "group": "商户门户",
+                "icon": "gauge",
+                "pages": [
+                  "portal/dashboard",
+                  "portal/orders",
+                  "portal/payment-links",
+                  "portal/settlements",
+                  "portal/developer-settings",
+                  "portal/account"
+                ]
+              },
+              {
+                "group": "订阅收款",
+                "pages": [
+                  "concepts/subscription-billing",
+                  "portal/subscriptions",
+                  "portal/subscription-after-sales"
+                ]
+              },
+              {
+                "group": "核心概念",
+                "icon": "diagram-project",
+                "pages": [
+                  "concepts/payment-flow",
+                  "concepts/order-lifecycle",
+                  "concepts/settlement",
+                  "concepts/ledger"
                 ]
               }
             ]
           },
           {
-            "group": "订阅收款",
-            "pages": [
-              "api/subscription/overview",
-              "api/subscription/billing-guide",
-              "api/subscription/reconciliation-guide",
-              "api/subscription/change-guide",
+            "tab": "商户接入",
+            "icon": "code",
+            "groups": [
               {
-                "group": "创建与授权",
+                "group": "快速开始",
+                "icon": "rocket",
                 "pages": [
-                  "api/subscription/create",
-                  "api/subscription/update",
-                  "api/subscription/authorization-session",
-                  "api/subscription/result-session",
-                  "api/subscription/consumer-session"
+                  "getting-started/quickstart"
                 ]
               },
               {
-                "group": "查询订阅",
+                "group": "接入准备",
+                "icon": "plug",
                 "pages": [
-                  "api/subscription/lookup",
-                  "api/subscription/query",
-                  "api/subscription/management-get",
-                  "api/subscription/management-page"
+                  "integration/overview",
+                  "integration/authentication",
+                  "integration/sdk",
+                  "integration/ip-whitelist",
+                  "integration/sandbox"
                 ]
               },
               {
-                "group": "账单与投递记录",
+                "group": "支付与退款",
+                "icon": "credit-card",
                 "pages": [
-                  "api/subscription/management-invoices",
-                  "api/subscription/management-attempts",
-                  "api/subscription/management-notifications"
+                  {
+                    "group": "支付订单",
+                    "pages": [
+                      "api/payment/create",
+                      "api/payment/query",
+                      "api/payment/lookup"
+                    ]
+                  },
+                  {
+                    "group": "退款",
+                    "pages": [
+                      "api/payment/refund",
+                      "api/payment/query-refund",
+                      "api/payment/lookup-refund"
+                    ]
+                  }
                 ]
               },
               {
-                "group": "条款变更",
+                "group": "订阅收款",
                 "pages": [
-                  "api/subscription/rules-change",
-                  "api/subscription/rules-operation",
-                  "api/subscription/rules-query",
-                  "api/subscription/rules-history"
+                  "api/subscription/overview",
+                  "api/subscription/billing-guide",
+                  "api/subscription/reconciliation-guide",
+                  "api/subscription/change-guide",
+                  {
+                    "group": "创建与授权",
+                    "pages": [
+                      "api/subscription/create",
+                      "api/subscription/update",
+                      "api/subscription/authorization-session",
+                      "api/subscription/result-session",
+                      "api/subscription/consumer-session"
+                    ]
+                  },
+                  {
+                    "group": "查询订阅",
+                    "pages": [
+                      "api/subscription/lookup",
+                      "api/subscription/query",
+                      "api/subscription/history",
+                      "api/subscription/cancellation-history",
+                      "api/subscription/management-page"
+                    ]
+                  },
+                  {
+                    "group": "账单与投递记录",
+                    "pages": [
+                      "api/subscription/management-invoices",
+                      "api/subscription/management-attempts",
+                      "api/subscription/management-notifications"
+                    ]
+                  },
+                  {
+                    "group": "条款变更",
+                    "pages": [
+                      "api/subscription/rules-change",
+                      "api/subscription/rules-operation",
+                      "api/subscription/rules-query",
+                      "api/subscription/rules-history"
+                    ]
+                  },
+                  {
+                    "group": "取消订阅",
+                    "pages": [
+                      "api/subscription/management-cancel",
+                      "api/subscription/management-operation",
+                      "api/subscription/management-cancellation"
+                    ]
+                  }
                 ]
               },
               {
-                "group": "取消订阅",
+                "group": "收银台",
+                "icon": "cart-shopping",
                 "pages": [
-                  "api/subscription/management-cancel",
-                  "api/subscription/management-operation",
-                  "api/subscription/management-cancellation"
+                  "checkout/hosted"
+                ]
+              },
+              {
+                "group": "通知回调",
+                "icon": "webhook",
+                "pages": [
+                  "api/webhook/overview",
+                  "api/webhook/events",
+                  "api/webhook/signature"
+                ]
+              },
+              {
+                "group": "附录",
+                "icon": "book-bookmark",
+                "pages": [
+                  "appendix/faq",
+                  "appendix/errors",
+                  "appendix/currency"
                 ]
               }
-            ]
-          },
-          {
-            "group": "收银台",
-            "icon": "cart-shopping",
-            "pages": [
-              "checkout/hosted"
-            ]
-          },
-          {
-            "group": "通知回调",
-            "icon": "webhook",
-            "pages": [
-              "api/webhook/overview",
-              "api/webhook/events",
-              "api/webhook/signature"
-            ]
-          },
-          {
-            "group": "附录",
-            "icon": "book-bookmark",
-            "pages": [
-              "appendix/faq",
-              "appendix/errors",
-              "appendix/currency"
             ]
           }
         ]

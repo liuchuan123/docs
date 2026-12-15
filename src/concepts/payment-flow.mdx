@@ -114,7 +114,7 @@ flowchart TD
 ## 幂等性
 
 - 同一 `merchant_order_no` 不可重复创建支付，重复请求返回 `1001005 order.already.exists`
-- 已保存平台订单号时，用 `order_id` [查询支付订单](/api/payment/query)。若创建响应丢失，请先在商户门户按商户订单号查找原单，确认状态后再处理。
+- 已保存平台订单号时，用 `order_id` [查询支付订单](/api/payment/query)。若创建响应丢失，可[按商户订单号查询原单](/api/payment/lookup)，确认状态后再处理。
 
 ## 相关页面
 

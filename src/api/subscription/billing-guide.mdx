@@ -40,4 +40,4 @@ description: "构造试用与优惠参数，区分已确认的扣款时间、预
 | 可以向客户承诺哪个续费日期？ | `next_collection_at` 是已确认的下次扣款时间，`estimated_collection_at` 是预计时间。确认值为空时，在客户界面标为预计或待确认。 |
 | 已连续付费至何时？ | 查看 `paid_through`。存在未核实的账期空档时此字段可能为空，可逐期查账。 |
 
-约定最早服务与扣款起点用 `billing_start_at`，明确服务截止时刻用 `billing_end_at`。试用实际结束时间请读取 `trial_end`。提交 `start_time`、`billing_start_at` 或 `billing_end_at` 时使用 UTC，格式为 `yyyy-MM-dd HH:mm:ss`，例如 `2026-12-01 09:30:00`。[查询条款与状态](/api/subscription/query)
+约定最早服务与扣款起点用 `billing_start_at`，新建时指定的起点须晚于当前 UTC 时间，明确服务截止时刻用 `billing_end_at`。试用实际结束时间请读取 `trial_end`。提交 `start_time`、`billing_start_at` 或 `billing_end_at` 时使用 UTC，格式为 `yyyy-MM-dd HH:mm:ss`，例如 `2026-12-01 09:30:00`。[查询条款与状态](/api/subscription/query)
