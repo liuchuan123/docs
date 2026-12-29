@@ -1,0 +1,24 @@
+---
+title: "同步账单与扣款事件"
+description: "将订阅、周期账单、扣款尝试和交易订单对应起来，处理重复通知、待验证与欠费。"
+---
+
+## 为每个账期找到正确的记录
+
+一个协议可以有多期账单，一期账单可以有多次扣款尝试。保存平台订阅号，并以平台账单号关联本地账期。账单查询结果里的 `id` 对应 Webhook 中的 `invoice_id`。有真实订单时，再保存 `order_id` 供支付查询与退款使用。期号 `period_no` 可能为空，请保留平台返回的服务区间。[周期账单](/api/subscription/management-invoices)
+
+例如，月费会员在第二期曾扣款失败，之后重试成功。商户应在**同一张账单**更新处理进度；确认原订单支付成功后，为这个账期登记一次实收。按尝试次数累计收入会重复计费。
+
+## 收到通知后做什么
+
+1. 验证 Webhook 签名，按信封的 `event_id` 幂等处理。收到 `subscription.updated` 时同步协议；收到 `subscription.invoice.updated` 时记录账单及期次。[通知与字段](/api/webhook/events#订阅收款事件)
+2. 按平台订阅号查账单，看 `status`、`amount`、`currency_code` 和 `order_id`。正金额账单涉及发货或入账时，再核对对应支付订单。Webhook 账单快照中的币种字段名为 `currency`。[支付查询](/api/payment/query)
+3. 若状态仍待确认，按原账单查看扣款尝试与最近核实时间 `observed_at`。若平台已更新而商户系统未更新，先查事件投递记录，区分扣款问题与通知接收问题。[扣款尝试](/api/subscription/management-attempts) · [通知投递记录](/api/subscription/management-notifications)
+
+| 看到的情况 | 下一步 |
+| --- | --- |
+| 账单待结清，已有 `next_retry_at` | 显示已安排的重试时间，继续跟踪原账单。此字段为空时，下一次重试尚无确认时间。 |
+| 收到 `subscription.action_required` | 查询原账单的 `action_required`、`consumer_action_available`；核实消费者身份后签发管理链接，让消费者在页面继续可用的验证步骤。[消费者管理链接](/api/subscription/consumer-session) |
+| 账单已结清，金额为零 | 记录零元期次。即使没有支付订单号，也可以核对本期服务区间。 |
+| 账单为已作废或不可收回 | 保留原账单及尝试记录，按商户的服务政策处理该期权益。协议是否终止另查生命周期。 |
+| 消费者称已扣款，商户未收到通知 | 同时核对原账单、关联支付订单、通知投递结果。确认原交易结果前避免另开订单向消费者重复收款。 |

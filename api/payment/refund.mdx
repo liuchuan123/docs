@@ -1,0 +1,36 @@
+---
+title: "申请退款"
+description: "对已支付订单发起全额或部分退款，支持多次部分退款。"
+openapi: "POST /api/merchant/payment/refund"
+---
+
+## 请求示例
+
+用原支付的 `order_id` 申请退款，并为这笔退款分配商户退款单号。
+
+```json
+{
+  "order_id": "26020100012345678",
+  "merchant_refund_no": "REF-001",
+  "amount": 5,
+  "currency_code": "USD"
+}
+```
+
+## 受理响应
+
+保存 `data.refund_id`。示例中的 `status: 1` 表示处理中。
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "refund_id": "26020100098765432",
+    "order_id": "26020100012345678",
+    "status": 1
+  }
+}
+```
+
+如未收到申请响应，可[按商户退款单号查询退款](/api/payment/lookup-refund)。退款受理后可通过[退款查询](/api/payment/query-refund)或 [Webhook 通知](/api/webhook/events)确认最终结果。
