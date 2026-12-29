@@ -106,8 +106,9 @@ components:
           description: 消费者国家/地区，ISO 3166-1 alpha-2；可选，与完整账单地址分别表达
           pattern: "^[A-Z]{2}$"
         address:
-          "$ref": "#/components/schemas/CustomerAddressReqDTO"
-          description: 地址信息，客户地址信息,美国地区必填
+          description: 客户地址，所有国家和地区均可省略。提供地址时，须填写 line1、city、state、country 和 postal_code，line2 选填。
+          allOf:
+            - $ref: "#/components/schemas/CustomerAddressReqDTO"
         customer_reference:
           maxLength: 64
           type: string
