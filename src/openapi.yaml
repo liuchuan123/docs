@@ -327,7 +327,7 @@ components:
                 expire_time: { type: string, description: "扩展详情，订单有效期截止时间，格式 yyyy-MM-dd HH:mm:ss" }
                 refunded_amount: { type: number, description: 扩展详情，订单累计退款金额，按支付币种精度展示。 }
                 failure_reason: { type: string, description: 扩展详情，仅订单支付失败时返回 PAYMENT_EXECUTION_FAILED。 }
-                close_reason: { type: integer, description: 扩展详情，关闭原因有记录时返回。1 商户取消，2 用户取消，3 后台取消。 }
+                close_reason: { type: integer, description: 扩展详情，关闭原因有记录时返回。1 商户取消，2 用户取消，3 后台取消，4 支付超时关闭。 }
 
     RefundQueryResponse:
       allOf:

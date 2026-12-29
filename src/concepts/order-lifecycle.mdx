@@ -16,7 +16,7 @@ description: "订单状态流转与各状态说明"
 | 3      | PAY_FAIL       | 订单最终支付失败，无法继续尝试         |
 | 4      | PARTIAL_REFUND | 部分退款，已退还部分金额                     |
 | 5      | REFUNDED       | 全部退款，订单金额已全部退还                 |
-| 6      | CLOSE          | 已关闭，订单被主动关闭/取消                  |
+| 6      | CLOSE          | 已关闭，订单主动关闭或支付中超时关闭                  |
 | 7      | IN_DISPUTE     | 争议中，消费者发起 Chargeback                |
 | 8      | EXPIRED        | 已过期，订单超过有效期未支付                 |
 
@@ -75,7 +75,7 @@ flowchart TD
 
 ### CLOSE（已关闭）
 
-平台已确认该订单关闭。消费者中途离开收银台时，请[查询原支付订单](/api/payment/query)，以返回的 `payment_status` 确认实际状态。
+平台已确认该订单关闭。你可以订阅 `order.closed` 获取关闭原因。消费者中途离开收银台时，请[查询原支付订单](/api/payment/query)，以返回的 `payment_status` 确认实际状态。
 
 <Note>
   **CLOSE ≠ EXPIRED。** 待支付订单在有效期内一直未支付，系统自动置为 **EXPIRED（已过期）**；其余关单场景（含支付中断）进入 **CLOSE（已关闭）**。二者都是终态、不可再流转。
@@ -83,7 +83,7 @@ flowchart TD
 
 ### EXPIRED（已过期）
 
-待支付订单（INIT）超过有效期仍未支付，系统自动置为已过期。已过期为终态，需重新创建订单。
+待支付订单（INIT）超过有效期仍未支付，系统自动置为已过期。你可以订阅 `order.expired` 获取过期通知。用户仍需支付时，请重新创建订单。
 
 ### IN_DISPUTE（争议中）
 

@@ -82,6 +82,8 @@ sequenceDiagram
 平台确认支付结果后，向商户配置的 Webhook 地址推送事件：
 - `order.payment.succeeded` — 支付成功
 - `order.payment.failed` — 订单最终支付失败。单次尝试失败后，用户仍可重试时不会触发此事件。
+- `order.closed` — 普通订单主动关闭或支付中超时关闭。
+- `order.expired` — 普通待支付订单超过有效期并已过期。
 
 ### 8. 商户主动查询（可选）
 
@@ -92,6 +94,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     INIT([待支付]) --> PAYING([支付中])
+    INIT -.主动取消.-> CLOSE
     INIT -.超时未支付.-> EXPIRED([已过期])
     PAYING --> SUCCESS([支付成功])
     PAYING -->|仍可重试| PAYING

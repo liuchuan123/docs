@@ -5,6 +5,15 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
 
 {{BRAND}} 通过 Webhook 推送订单、退款、争议与订阅收款事件。事件类型为 `.` 分隔的小写字符串。
 
+## 订单关闭与过期
+
+| 事件类型 | 说明 | 可订阅 | 当前推送 |
+| --- | --- | --- | --- |
+| `order.closed` | 普通订单主动关闭或支付中超时关闭 | ✔ | ✔ |
+| `order.expired` | 普通待支付订单超过有效期并已过期 | ✔ | ✔ |
+
+订阅 `order.*` 会收到这两类事件。只订阅 `order.payment.*` 时，请单独勾选需要的关单和过期事件。两者均按 `order_id` 关联订单，可能没有支付交易，因此不含 `transaction_id`。
+
 ## 支付事件
 
 | 事件类型                     | 说明         | 可订阅 | 当前推送 |
@@ -82,6 +91,49 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
 </Note>
 
 ## 各事件 Payload
+
+### 订单关闭 `order.closed`
+
+主动取消整个订单，或支付中订单超时且平台确认可以关闭时，订单进入已关闭状态（`6`）。用户离开页面、取消某次尝试或更换支付方式，不代表整个订单已关闭。已发起支付且结果未确定时，平台会暂缓关单。
+
+`close_reason` 为整数，取值为 `1` 商户取消、`2` 用户取消、`3` 后台取消、`4` 支付超时关闭。`closed_time` 是实际关闭时间。
+
+```json
+{
+  "event_id": "evt_21aa3c9805b849eea8f30abe74300bca",
+  "event_type": "order.closed",
+  "timestamp": 1769949000,
+  "data": {
+    "order_id": "26020100012345680",
+    "merchant_order_no": "ORD-20260201-0003",
+    "amount": 100.00,
+    "currency": "USD",
+    "payment_status": 6,
+    "close_reason": 4,
+    "closed_time": "2026-02-01 12:30:00"
+  }
+}
+```
+
+### 订单过期 `order.expired`
+
+订单从待支付（`0`）进入已过期（`8`）时发送。`expire_time` 表示订单有效期截止时间，可能早于事件生成时间。请按 `event_id` 去重。若本地已确认收款，请先[查单](/api/payment/query)核对，避免覆盖已支付状态。
+
+```json
+{
+  "event_id": "evt_37ee078064da426a8562a7e34a36b32c",
+  "event_type": "order.expired",
+  "timestamp": 1769949060,
+  "data": {
+    "order_id": "26020100012345681",
+    "merchant_order_no": "ORD-20260201-0004",
+    "amount": 100.00,
+    "currency": "USD",
+    "payment_status": 8,
+    "expire_time": "2026-02-01 12:30:00"
+  }
+}
+```
 
 ### 支付成功 `order.payment.succeeded`
 
@@ -232,7 +284,7 @@ description: "Webhook 事件类型完整列表与 Payload 结构"
 
 | 场景         | 建议订阅                                                        |
 | ------------ | -------------------------------------------------------------- |
-| 订单状态同步 | `order.payment.succeeded`、`order.payment.failed`              |
+| 订单状态同步 | `order.payment.succeeded`、`order.payment.failed`、`order.closed`、`order.expired` |
 | 退款处理     | `order.refund.succeeded`、`order.refund.failed`                |
 | 争议处理     | `order.dispute.created`、`order.dispute.won`、`order.dispute.lost`、`order.dispute.closed` |
 | 订阅收款     | `subscription.*` |

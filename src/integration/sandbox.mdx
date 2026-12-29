@@ -37,7 +37,8 @@ description: "联调测试环境的使用方式，以及正式上线前的检查
 - 支付失败
 - 支付处理中 → 最终成功/失败（异步确认）
 - 3DS 认证流程
-- 超时未支付关闭
+- 待支付订单过期，查单状态为 `8`
+- 主动取消整个订单或支付中超时关闭，查单状态为 `6`
 
 ### 订阅收款
 
@@ -61,6 +62,7 @@ description: "联调测试环境的使用方式，以及正式上线前的检查
 ### Webhook
 
 - `order.payment.succeeded` / `order.payment.failed`
+- `order.closed` / `order.expired`，核对订单号、关闭原因或过期时间。订阅 `order.payment.*` 不包含这两类事件。
 - `order.refund.succeeded` / `order.refund.failed`
 - 争议事件 `order.dispute.*`
 
