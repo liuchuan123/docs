@@ -1,0 +1,24 @@
+---
+title: "查询支付订单"
+description: "根据平台订单号查询支付订单的当前状态与详细信息。"
+openapi: "GET /api/merchant/order/payment/query/{orderId}"
+---
+
+## 查询扩展详情
+
+默认返回原有字段。需要更多信息时，请在签名前加入 `include_details=true`。两种订单号查询都支持此参数。
+
+`GET /api/merchant/order/payment/query/26020100012345678?include_details=true`
+
+- `transaction_id` 和 `payment_method` 仅描述已核实的成功支付。退款后仍可查询原支付交易。
+- `create_time` 和 `expire_time` 表示订单创建时间和有效期截止时间。请依据 `payment_status` 判断订单是否已过期。
+- `refunded_amount` 表示订单累计退款金额，币种与 `payment_currency_code` 一致。
+- `failure_reason` 仅在订单支付失败时返回。订单关闭时，如有记录可查看 `close_reason`，取值为 `1` 商户取消、`2` 用户取消、`3` 后台取消、`4` 支付超时关闭。
+
+没有对应数据时会省略相关扩展字段。
+
+## 如何判断支付结果
+
+例如，用户第一次支付失败，第二次支付成功。第一次失败后查单仍可能返回 `payment_status = 1`，此时请保持订单待确认。第二次支付成功后，查单返回 `2`，扩展详情中的 `transaction_id` 对应第二次交易。
+
+只有订单最终支付失败（`3`）才会触发 `order.payment.failed`。已关闭（`6`）和已过期（`8`）分别对应 [`order.closed` 和 `order.expired`](/api/webhook/events)。若用户中途离开且未收到通知，请主动查单确认。

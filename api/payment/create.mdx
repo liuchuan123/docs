@@ -1,0 +1,113 @@
+---
+title: "创建支付或订阅"
+description: "创建单次支付订单或待授权订阅。"
+openapi: "POST /api/merchant/payment/create"
+---
+
+单次收款和订阅共用 `POST /api/merchant/payment/create`。从你的服务端发送 [RSA 签名请求](/integration/authentication)。
+
+## 请求示例
+
+<Tabs>
+
+<Tab title="单次支付">
+省略 `payment_scene` 或传 `10`。下例出售一件 19.90 USD 的商品。
+
+```json
+{
+  "merchant_order_no": "ORD-001",
+  "amount": 19.9,
+  "currency_code": "USD",
+  "redirect_url": "https://merchant.example.com/payment/return",
+  "products": [
+    {
+      "product_id": "BOOK-1",
+      "name": "Guidebook",
+      "price": 19.9,
+      "quantity": 1,
+      "url": "https://merchant.example.com/products/book-1"
+    }
+  ],
+  "customer": {
+    "full_name": "Alex Chen"
+  }
+}
+```
+
+</Tab>
+
+<Tab title="订阅支付">
+传 `payment_scene: 20`。下例按月收取 19.90 USD。
+
+```json
+{
+  "payment_scene": 20,
+  "merchant_order_no": "MEMBER-001",
+  "amount": 19.9,
+  "currency_code": "USD",
+  "customer": {
+    "full_name": "Alex Chen",
+    "email": "alex@example.com",
+    "phone": "+14155550123"
+  },
+  "subscription": {
+    "cycle_unit": 10,
+    "cycle_count": 1,
+    "offer_type": 0
+  }
+}
+```
+
+</Tab>
+
+</Tabs>
+
+## 成功响应
+
+<Tabs>
+
+<Tab title="单次支付">
+保存 `data.order_id`，将消费者引导至 `data.pay_url` 完成支付。
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "order_id": "26020100012345678",
+    "pay_url": "https://cashier.example.com/example-payment-link"
+  }
+}
+```
+
+履约前，通过[支付查询](/api/payment/query)或 [Webhook](/api/webhook/events) 确认支付成功。
+
+</Tab>
+
+<Tab title="订阅支付">
+保存 `data.subscription_id` 和条款版本 `data.terms_version`。有 `data.pay_url` 时，引导消费者在 `data.expires_at` 前完成授权。
+
+```json
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "subscription_id": "SUB-EXAMPLE-001",
+    "lifecycle_status": 10,
+    "terms_version": 1,
+    "pay_url": "https://cashier.example.com/example-authorization-link",
+    "expires_at": "2026-12-01 09:30:00"
+  }
+}
+```
+
+示例中的 `lifecycle_status: 10` 表示待授权。后续按[周期账单](/api/subscription/management-invoices)确认每期收款结果。
+
+</Tab>
+
+</Tabs>
+
+## 未收到创建响应
+
+- 单次支付：用原 `merchant_order_no` [按商户订单号查单](/api/payment/lookup)。
+- 订阅支付：将原 `merchant_order_no` 作为 `merchant_subscription_id` [查询订阅](/api/subscription/lookup)。
