@@ -81,7 +81,7 @@ sequenceDiagram
 
 平台确认支付结果后，向商户配置的 Webhook 地址推送事件：
 - `order.payment.succeeded` — 支付成功
-- `order.payment.failed` — 支付失败
+- `order.payment.failed` — 订单最终支付失败。单次尝试失败后，用户仍可重试时不会触发此事件。
 
 ### 8. 商户主动查询（可选）
 
@@ -94,7 +94,8 @@ flowchart TD
     INIT([待支付]) --> PAYING([支付中])
     INIT -.超时未支付.-> EXPIRED([已过期])
     PAYING --> SUCCESS([支付成功])
-    PAYING --> FAIL([支付失败])
+    PAYING -->|仍可重试| PAYING
+    PAYING -->|尝试次数用尽且支付失败| FAIL([支付失败])
     PAYING -.中断/关单.-> CLOSE([已关闭])
     SUCCESS --> PARTIAL([部分退款])
     SUCCESS --> REFUNDED([已退款])

@@ -320,6 +320,13 @@ components:
                 payment_success_time: { type: string, description: "支付成功时间，格式 yyyy-MM-dd HH:mm:ss", example: "2026-02-01 12:00:00" }
                 settlement_currency_code: { type: string, example: USD, description: 订单结算币种代码。 }
                 settlement_amount: { type: number, description: 订单记录的结算金额，按结算币种精度展示, example: 98.00 }
+                transaction_id: { type: string, description: 扩展详情，已核实的成功支付交易号。退款后仍指向原支付交易。 }
+                payment_method: { type: string, description: 扩展详情，成功支付使用的支付方式编码。 }
+                create_time: { type: string, description: "扩展详情，订单创建时间，格式 yyyy-MM-dd HH:mm:ss" }
+                expire_time: { type: string, description: "扩展详情，订单有效期截止时间，格式 yyyy-MM-dd HH:mm:ss" }
+                refunded_amount: { type: number, description: 扩展详情，订单累计退款金额，按支付币种精度展示。 }
+                failure_reason: { type: string, description: 扩展详情，仅订单支付失败时返回 PAYMENT_EXECUTION_FAILED。 }
+                close_reason: { type: integer, description: 扩展详情，关闭原因有记录时返回。1 商户取消，2 用户取消，3 后台取消。 }
 
     RefundQueryResponse:
       allOf:
@@ -1299,6 +1306,12 @@ components:
       - offer_type
 
   parameters:
+    paymentDetails:
+      name: include_details
+      in: query
+      required: false
+      description: 传 true 获取订单扩展详情。省略或传 false 时保留原响应字段。传入时请将此参数纳入请求签名。
+      schema: { type: boolean, default: false }
     orderId:
       name: orderId
       in: path
@@ -1385,6 +1398,7 @@ paths:
       summary: 查询支付订单
       operationId: queryPayment
       parameters:
+        - $ref: "#/components/parameters/paymentDetails"
         - $ref: "#/components/parameters/orderId"
       responses:
         "200":
@@ -1416,6 +1430,7 @@ paths:
       description: 使用创建支付时提交的商户订单号，查询当前商户的支付订单详情。
       operationId: MerchantOrder_queryPaymentByMerchantOrderNo
       parameters:
+        - $ref: "#/components/parameters/paymentDetails"
         - name: merchant_order_no
           in: query
           required: true
